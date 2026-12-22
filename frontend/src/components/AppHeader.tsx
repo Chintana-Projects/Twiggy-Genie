@@ -29,7 +29,7 @@ export function AppHeader({
             <path d="M4 7h16M4 12h16M4 17h16" />
           </svg>
         </button>
-        <a className="brand" href="/" aria-label="Savorly AI home">
+        <a className="brand" href="/" aria-label="Twiggy Genie home">
           <BrandLogo size="sm" showTagline />
         </a>
       </div>

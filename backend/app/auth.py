@@ -2,7 +2,7 @@
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
-
+from .config import get_jwt_secret
 from jose import jwt, JWTError
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -11,7 +11,12 @@ from sqlalchemy.orm import Session
 from .database import get_db
 from .models import User
 
-SECRET_KEY = os.getenv("JWT_SECRET", "change-this-secret-before-deployment")
+SECRET_KEY = get_jwt_secret()
+
+if not SECRET_KEY or len(SECRET_KEY) < 32:
+    raise RuntimeError(
+        "JWT_SECRET must be configured and contain at least 32 characters."
+    )
 ALGORITHM = "HS256"
 TOKEN_EXPIRE_MINUTES = 1440
 

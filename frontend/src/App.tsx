@@ -1,3 +1,4 @@
+import { HomePage } from './components/HomePage'
 import { useEffect, useRef, useState } from 'react'
 import { AppHeader } from './components/AppHeader'
 import { Sidebar } from './components/Sidebar'
@@ -9,9 +10,11 @@ import { createAgentSession, sendAgentMessage } from './services/agentService'
 import { ApiError } from './services/apiClient'
 import { CartPanel } from './components/CartPanel'
 import { useCart } from './context/CartContext'
-
+import { PrimaryNavigation } from './components/PrimaryNavigation'
+import type { AppView } from './components/PrimaryNavigation'
 function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [activeView, setActiveView] = useState<AppView>('home')
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [processing, setProcessing] = useState(false)
@@ -281,51 +284,99 @@ function App() {
       setProcessing(false)
     }
   }
+return (
+  <div className="app-shell">
+    <AppHeader
+      onMenuToggle={() => setSidebarOpen((open) => !open)}
+      sidebarOpen={sidebarOpen}
+      userName={user.name}
+      onLogout={handleLogout}
+      onCartToggle={openCart}
+    />
 
-  return (
-    <div className="app-shell">
-      <AppHeader
-        onMenuToggle={() => setSidebarOpen((open) => !open)}
-        sidebarOpen={sidebarOpen}
+    <div className="app-body">
+      <Sidebar
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onNewConversation={startNewConversation}
+        processing={processing}
         userName={user.name}
         onLogout={handleLogout}
-        onCartToggle={openCart}
       />
-      <div className="app-body">
-        <Sidebar
-          open={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-          onNewConversation={startNewConversation}
-          processing={processing}
-          userName={user.name}
-          onLogout={handleLogout}
+
+      {sidebarOpen && (
+        <button
+          className="sidebar-backdrop"
+          type="button"
+          aria-label="Close navigation"
+          onClick={() => setSidebarOpen(false)}
         />
-        {sidebarOpen && (
-          <button
-            className="sidebar-backdrop"
-            type="button"
-            aria-label="Close navigation"
-            onClick={() => setSidebarOpen(false)}
-          />
-        )}
-        <ChatWorkspace
-          messages={messages}
-          onSubmit={submitMessage}
-          onSuggestion={submitMessage}
-          processing={processing}
-          sessionError={sessionError}
-          pendingConfirmation={pendingConfirmation}
-          userName={user.name}
-          onConfirm={(highValue) => submitMessage(
-            highValue
-              ? 'Yes, confirm the additional ₹2,000 charge'
-              : 'Yes, place the order',
+      )}
+
+      <div className="app-main-content">
+        <PrimaryNavigation
+          activeView={activeView}
+          onNavigate={setActiveView}
+        />
+
+        <div className="app-view-content">
+          {activeView === 'home' && (
+  <HomePage
+    userName={user.name}
+    onExplore={(message) => {
+      setActiveView('assistant')
+      void submitMessage(message)
+    }}
+  />
+)}
+
+          {activeView === 'assistant' && (
+            <ChatWorkspace
+              messages={messages}
+              onSubmit={submitMessage}
+              onSuggestion={submitMessage}
+              processing={processing}
+              sessionError={sessionError}
+              pendingConfirmation={pendingConfirmation}
+              userName={user.name}
+              onConfirm={(highValue) =>
+                submitMessage(
+                  highValue
+                    ? 'Yes, confirm the additional ₹2,000 charge'
+                    : 'Yes, place the order',
+                )
+              }
+            />
           )}
-        />
+
+          {activeView === 'discover' && (
+            <section className="coming-soon-view">
+              <span>01 / DISCOVER</span>
+              <h1>Find your next favourite.</h1>
+              <p>Discover restaurants and food through Twiggy Genie.</p>
+              <button onClick={() => setActiveView('assistant')}>
+                Explore with AI <span>→</span>
+              </button>
+            </section>
+          )}
+
+          {activeView === 'menu' && (
+            <section className="coming-soon-view">
+              <span>02 / MENU</span>
+              <h1>Something delicious awaits.</h1>
+              <p>Explore menus and dishes through your AI food assistant.</p>
+              <button onClick={() => setActiveView('assistant')}>
+                Explore menus <span>→</span>
+              </button>
+            </section>
+          )}
+        </div>
       </div>
-      <CartPanel />
     </div>
-  )
+
+    <CartPanel />
+  </div>
+)
 }
 
 export default App

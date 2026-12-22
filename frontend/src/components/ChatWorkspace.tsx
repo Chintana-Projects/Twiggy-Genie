@@ -25,7 +25,7 @@ export function ChatWorkspace({
   userName,
 }: ChatWorkspaceProps) {
   return (
-    <main className="chat-layout" aria-label="Savorly AI chat">
+   <main className="chat-layout" aria-label="Twiggy Genie chat">
       <section className="chat-column">
         {messages.length === 0 ? (
           <WelcomeScreen onSuggestion={onSuggestion} userName={userName} />
@@ -55,7 +55,7 @@ export function ChatWorkspace({
             {processing ? (
               <div className="activity-indicator" role="status" aria-live="polite">
                 <span />
-                Savorly AI is checking this
+             Twiggy Genie is checking this
               </div>
             ) : null}
           </div>
@@ -84,7 +84,7 @@ export function ChatWorkspace({
         ) : null}
         <ChatComposer onSubmit={onSubmit} processing={processing} />
         <p className="composer-note">
-          Savorly AI can make mistakes. Confirm details before ordering.
+          Twiggy Genie can make mistakes. Confirm details before ordering.
         </p>
       </section>
     </main>

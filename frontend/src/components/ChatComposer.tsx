@@ -18,7 +18,7 @@ export function ChatComposer({ onSubmit, processing }: ChatComposerProps) {
 
   return (
     <form className="composer" onSubmit={submit}>
-      <label className="sr-only" htmlFor="chat-message">Message Savorly AI</label>
+     <label className="sr-only" htmlFor="chat-message">Message Twiggy Genie</label>
       <textarea
         id="chat-message"
         rows={1}

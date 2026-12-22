@@ -94,7 +94,6 @@ class AgentIntent(StrictModel):
     tool_arguments: ToolArguments
     clarification_required: bool = False
     clarification_question: Annotated[str | None, Field(min_length=1, max_length=1000)] = None
-
     @model_validator(mode="before")
     @classmethod
     def validate_action_specific_arguments(cls, data):
@@ -103,8 +102,36 @@ class AgentIntent(StrictModel):
 
         action_value = data.get("action")
         arguments = data.get("tool_arguments")
+
         if not isinstance(arguments, dict):
             return data
+
+        arguments = dict(arguments)
+
+        if action_value == "SEARCH_RESTAURANTS":
+            price_band = arguments.get("max_price_band")
+
+            if price_band is not None:
+                if isinstance(price_band, bool):
+                    raise ValueError("max_price_band must be an integer")
+
+                if isinstance(price_band, str):
+                    if not price_band.strip().isdigit():
+                        raise ValueError("max_price_band must be an integer")
+                    price_band = int(price_band)
+
+                elif isinstance(price_band, float):
+                    if not price_band.is_integer():
+                        raise ValueError("max_price_band must be an integer")
+                    price_band = int(price_band)
+
+                if not isinstance(price_band, int):
+                    raise ValueError("max_price_band must be an integer")
+
+                if price_band == 5:
+                    price_band = 4
+
+                arguments["max_price_band"] = price_band
 
         argument_types = {
             "ASK_QUESTION": EmptyArguments,
@@ -117,11 +144,15 @@ class AgentIntent(StrictModel):
             "TRACK_ORDER": TrackOrderArguments,
             "CANCEL_ORDER": CancelOrderArguments,
         }
+
         argument_type = argument_types.get(action_value)
+
         if argument_type is not None:
             parsed = argument_type.model_validate(arguments)
             return {**data, "tool_arguments": parsed}
+
         return data
+
 
     @model_validator(mode="after")
     def validate_action_arguments_and_clarification(self):

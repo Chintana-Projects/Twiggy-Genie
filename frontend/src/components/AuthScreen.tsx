@@ -1,7 +1,9 @@
+
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '../services/apiClient'
 import { useAuth } from '../context/AuthContext'
 import type { SignupRequest } from '../types/auth'
+import { BrandLogo } from './BrandLogo'
 
 type AuthMode = 'login' | 'signup'
 
@@ -32,23 +34,28 @@ export function AuthScreen() {
       setError('Enter your email address.')
       return
     }
+
     if (!password) {
       setError('Enter your password.')
       return
     }
+
     if (mode === 'signup') {
       if (!name.trim()) {
         setError('Enter your name.')
         return
       }
+
       if (!city.trim()) {
         setError('Enter your city.')
         return
       }
+
       if (password.length < 8) {
         setError('Password must be at least 8 characters.')
         return
       }
+
       if (!Number.isInteger(Number(budget)) || Number(budget) < 1) {
         setError('Budget must be a positive whole number.')
         return
@@ -57,7 +64,10 @@ export function AuthScreen() {
 
     try {
       if (mode === 'login') {
-        await login({ email: email.trim(), password })
+        await login({
+          email: email.trim(),
+          password,
+        })
       } else {
         await signup({
           name: name.trim(),
@@ -84,22 +94,58 @@ export function AuthScreen() {
 
   return (
     <main className="auth-shell">
-      <section className="auth-identity" aria-label="Savorly AI introduction">
-        <div className="auth-brand">
-          <span className="brand-mark" aria-hidden="true">SA</span>
-          <span>Savorly AI · Discover. Decide. Dine.</span>
-        </div>
+      <section className="auth-identity" aria-label="Twiggy Genie introduction">
+        <a className="auth-brand" href="/" aria-label="Twiggy Genie home">
+          <BrandLogo size="lg" showTagline />
+        </a>
+
         <div className="auth-copy">
-          <p className="eyebrow">Thoughtful food discovery</p>
-          <h1>Good food starts with a good conversation.</h1>
-          <p>
-            Find meals that fit your taste, dietary preferences and plans.
+          <p className="eyebrow">THOUGHTFUL FOOD DISCOVERY</p>
+
+          <h1>
+            Good food starts with a good conversation.
+          </h1>
+
+          <p className="auth-description">
+            Discover meals that match your taste, dietary preferences
+            and budget. Let Twiggy Genie help you decide what to eat.
           </p>
+
+          <div className="auth-highlights">
+            <span>01&nbsp; Personalised discovery</span>
+            <span>02&nbsp; Dietary-aware suggestions</span>
+            <span>03&nbsp; Conversational ordering</span>
+          </div>
         </div>
+
+        <p className="auth-side-caption">
+          DISCOVER. DECIDE. DINE.
+        </p>
       </section>
 
-      <section className="auth-panel" aria-label={mode === 'login' ? 'Sign in' : 'Create account'}>
+      <section
+        className="auth-panel"
+        aria-label={mode === 'login' ? 'Sign in' : 'Create account'}
+      >
         <div className="auth-card">
+          <div className="auth-card-heading">
+            <p className="eyebrow">
+              {mode === 'login' ? 'WELCOME BACK' : 'GET STARTED'}
+            </p>
+
+            <h2>
+              {mode === 'login'
+                ? 'Good to see you.'
+                : 'Your food journey starts here.'}
+            </h2>
+
+            <p>
+              {mode === 'login'
+                ? 'Sign in to continue discovering great food.'
+                : 'Create an account for personalised food discovery.'}
+            </p>
+          </div>
+
           <div className="auth-tabs" role="tablist" aria-label="Authentication mode">
             <button
               type="button"
@@ -110,6 +156,7 @@ export function AuthScreen() {
             >
               Sign in
             </button>
+
             <button
               type="button"
               role="tab"
@@ -126,16 +173,35 @@ export function AuthScreen() {
               <>
                 <label>
                   <span>Name</span>
-                  <input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" />
+                  <input
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    autoComplete="name"
+                    placeholder="Your full name"
+                    required
+                  />
                 </label>
+
                 <div className="auth-form-row">
                   <label>
                     <span>City</span>
-                    <input value={city} onChange={(event) => setCity(event.target.value)} autoComplete="address-level2" />
+                    <input
+                      value={city}
+                      onChange={(event) => setCity(event.target.value)}
+                      autoComplete="address-level2"
+                      placeholder="Your city"
+                      required
+                    />
                   </label>
+
                   <label>
                     <span>Diet</span>
-                    <select value={diet} onChange={(event) => setDiet(event.target.value as SignupRequest['diet'])}>
+                    <select
+                      value={diet}
+                      onChange={(event) =>
+                        setDiet(event.target.value as SignupRequest['diet'])
+                      }
+                    >
                       <option value="veg">Vegetarian</option>
                       <option value="eggetarian">Eggetarian</option>
                       <option value="nonveg">Non-vegetarian</option>
@@ -147,24 +213,33 @@ export function AuthScreen() {
             )}
 
             <label>
-              <span>Email</span>
+              <span>Email address</span>
               <input
                 type="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 autoComplete="email"
+                placeholder="you@example.com"
+                required
               />
             </label>
 
             <label>
               <span>Password</span>
+
               <div className="password-field">
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  autoComplete={
+                    mode === 'login' ? 'current-password' : 'new-password'
+                  }
+                  placeholder="Enter your password"
+                  required
+                  minLength={mode === 'signup' ? 8 : undefined}
                 />
+
                 <button
                   type="button"
                   onClick={() => setShowPassword((visible) => !visible)}
@@ -178,20 +253,36 @@ export function AuthScreen() {
             {mode === 'signup' && (
               <>
                 <label>
-                  <span>Address <small>Optional</small></span>
-                  <input value={address} onChange={(event) => setAddress(event.target.value)} autoComplete="street-address" />
+                  <span>
+                    Address <small>Optional</small>
+                  </span>
+
+                  <input
+                    value={address}
+                    onChange={(event) => setAddress(event.target.value)}
+                    autoComplete="street-address"
+                    placeholder="Your delivery address"
+                  />
                 </label>
+
                 <div className="auth-form-row">
                   <label>
-                    <span>Allergens <small>Comma separated</small></span>
+                    <span>
+                      Allergens <small>Comma separated</small>
+                    </span>
+
                     <input
                       value={allergens}
                       onChange={(event) => setAllergens(event.target.value)}
-                      placeholder="peanut, dairy"
+                      placeholder="Peanut, dairy"
                     />
                   </label>
+
                   <label>
-                    <span>Budget <small>INR</small></span>
+                    <span>
+                      Budget <small>INR</small>
+                    </span>
+
                     <input
                       type="number"
                       min="1"
@@ -204,17 +295,33 @@ export function AuthScreen() {
               </>
             )}
 
-            {error && <div className="auth-error" role="alert">{error}</div>}
+            {error && (
+              <div className="auth-error" role="alert">
+                {error}
+              </div>
+            )}
 
-            <button className="auth-submit" type="submit" disabled={isLoading}>
+            <button
+              className="auth-submit"
+              type="submit"
+              disabled={isLoading}
+            >
               {isLoading
                 ? 'Please wait…'
                 : mode === 'login'
                   ? 'Sign in'
                   : 'Create account'}
             </button>
+
+            <p className="auth-secure-note">
+              Your food preferences stay connected to your account.
+            </p>
           </form>
         </div>
+
+        <p className="auth-panel-footer">
+          TWIGGY GENIE <span>·</span> YOUR FOOD, YOUR WAY
+        </p>
       </section>
     </main>
   )

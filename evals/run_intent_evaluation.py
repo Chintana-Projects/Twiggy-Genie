@@ -174,7 +174,7 @@ async def run_evaluation(mode: str, dataset_path: Path, output_path: Path) -> di
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Savorly AI Intent Evaluation Runner")
+    parser = argparse.ArgumentParser(description="Twiggy Genie Intent Evaluation Runner")
     parser.add_argument("--mode", choices=["deterministic", "live"], default="deterministic")
     parser.add_argument(
         "--dataset",
@@ -188,7 +188,7 @@ def main():
 
     summary = asyncio.run(run_evaluation(args.mode, Path(args.dataset), Path(args.output)))
 
-    print(f"=== Savorly AI Intent Evaluation ({summary['mode']}) ===")
+    print(f"=== Twiggy Genie Intent Evaluation ({summary['mode']}) ===")
     print(f"Total cases: {summary['total_cases']}")
     print(f"Correct: {summary['correct_predictions']} | Incorrect: {summary['incorrect_predictions']}")
     print(f"Intent classification accuracy: {summary['intent_classification_accuracy'] * 100:.2f}%")

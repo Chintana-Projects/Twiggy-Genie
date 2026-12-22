@@ -1,10 +1,8 @@
-﻿import uuid
-
-from fastapi import FastAPI, Depends, HTTPException
+﻿from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-
+from .config import get_cors_origins
 from .database import get_db, create_database
 from .models import User
 from .auth import (
@@ -22,10 +20,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=get_cors_origins(),
     allow_credentials=False,
     allow_methods=["*"],
-    allow_headers=["*"]
+    allow_headers=["Authorization", "Content-Type"]
 )
 
 
@@ -45,11 +43,7 @@ class LoginRequest(BaseModel):
     password: str
 
 
-class EvaluationProfile(BaseModel):
-    diet: str
-    allergens: list[str] = []
-    city: str
-    budget: int = Field(default=500, ge=1)
+
 
 
 def validate_diet(diet: str):
@@ -144,33 +138,7 @@ def my_profile(user: User = Depends(get_current_user)):
     }
 
 
-@app.post("/api/eval/token")
-def evaluation_token(
-    profile: EvaluationProfile,
-    db: Session = Depends(get_db)
-):
-    validate_diet(profile.diet)
 
-    # A new independent user is created for every evaluation request.
-    unique_email = f"eval-{uuid.uuid4().hex}@twiggy.local"
-
-    user = User(
-        name="Evaluation User",
-        email=unique_email,
-        password_hash=hash_password(uuid.uuid4().hex),
-        city=profile.city,
-        diet=profile.diet,
-        allergens=profile.allergens,
-        budget=profile.budget
-    )
-
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-
-    return {
-        "token": create_access_token(user.id)
-    }
 
 from .commerce import router as commerce_router
 app.include_router(commerce_router)
