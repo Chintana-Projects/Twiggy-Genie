@@ -1,0 +1,144 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { useAuth } from './AuthContext'
+import { getCart } from '../services/cartService'
+import { ApiError } from '../services/apiClient'
+import type { CartResponse } from '../types/cart'
+
+type CartContextValue = {
+  cart: CartResponse | null
+  loading: boolean
+  error: string
+  isOpen: boolean
+  openCart: () => void
+  closeCart: () => void
+  toggleCart: () => void
+  refreshCart: () => Promise<void>
+  clearCart: () => void
+}
+
+const CartContext = createContext<CartContextValue | null>(null)
+
+export function CartProvider({ children }: { children: ReactNode }) {
+  const { isAuthenticated, user, getAccessToken } = useAuth()
+  const [cart, setCart] = useState<CartResponse | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [isOpen, setIsOpen] = useState(false)
+  const activeUserIdRef = useRef<number | null>(null)
+  const requestGenerationRef = useRef(0)
+  const refreshPromiseRef = useRef<Promise<void> | null>(null)
+
+  const clearCart = useCallback(() => {
+    requestGenerationRef.current += 1
+    setCart(null)
+    setError('')
+  }, [])
+
+  const refreshCart = useCallback(async () => {
+    if (!isAuthenticated || !user) {
+      clearCart()
+      return
+    }
+
+    if (refreshPromiseRef.current) {
+      return refreshPromiseRef.current
+    }
+
+    const token = getAccessToken()
+    if (!token) {
+      clearCart()
+      return
+    }
+
+    const userId = user.id
+    const generation = requestGenerationRef.current
+    setLoading(true)
+    setError('')
+
+    const request = getCart(token)
+      .then((response) => {
+        if (
+          activeUserIdRef.current !== userId
+          || generation !== requestGenerationRef.current
+        ) return
+        setCart(response.user_id === userId ? response : null)
+      })
+      .catch((caught) => {
+        if (
+          activeUserIdRef.current !== userId
+          || generation !== requestGenerationRef.current
+        ) return
+        setError(
+          caught instanceof ApiError
+            ? caught.message
+            : 'Could not load the cart.',
+        )
+      })
+      .finally(() => {
+        if (
+          activeUserIdRef.current === userId
+          && generation === requestGenerationRef.current
+        ) {
+          setLoading(false)
+        }
+        refreshPromiseRef.current = null
+      })
+
+    refreshPromiseRef.current = request
+    return request
+  }, [clearCart, getAccessToken, isAuthenticated, user])
+
+  useEffect(() => {
+    if (!isAuthenticated || !user) {
+      activeUserIdRef.current = null
+      clearCart()
+      setIsOpen(false)
+      return
+    }
+
+    if (activeUserIdRef.current !== user.id) {
+      activeUserIdRef.current = user.id
+      requestGenerationRef.current += 1
+      setCart(null)
+      setError('')
+    }
+
+    void refreshCart()
+  }, [clearCart, isAuthenticated, refreshCart, user])
+
+  const value = useMemo<CartContextValue>(() => ({
+    cart,
+    loading,
+    error,
+    isOpen,
+    openCart: () => {
+      setIsOpen(true)
+      void refreshCart()
+    },
+    closeCart: () => setIsOpen(false),
+    toggleCart: () => setIsOpen((open) => !open),
+    refreshCart,
+    clearCart,
+  }), [cart, clearCart, error, isOpen, loading, refreshCart])
+
+  return (
+    <CartContext.Provider value={value}>
+      {children}
+    </CartContext.Provider>
+  )
+}
+
+export function useCart() {
+  const context = useContext(CartContext)
+  if (!context) throw new Error('useCart must be used within CartProvider')
+  return context
+}

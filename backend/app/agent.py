@@ -1,0 +1,511 @@
+import asyncio
+import re
+import json
+from collections.abc import Awaitable, Callable, Mapping
+from typing import Any
+
+from .guardrails import ActionPolicy, ActionState
+from .intent_recognizer import recognize_intent
+from .schemas import AgentAction, AgentIntent
+from .session_store import (
+    InMemorySessionStore,
+    SessionStoreError,
+)
+from .tool_executor import execute_validated_action
+
+
+_CREDENTIAL_PATTERN = re.compile(
+    r"(?i)(bearer\s+[A-Za-z0-9._~-]+|authorization\s*:|"
+    r"(api[_-]?key|jwt|password|secret)\s*[:=]\s*\S+)"
+)
+_JWT_LIKE_PATTERN = re.compile(
+    r"\b[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b"
+)
+_POSITIVE_CONFIRMATION_PATTERN = re.compile(
+    r"(?i)\b(yes|confirm|confirmed|proceed|place|go ahead|sure)\b"
+)
+_HIGH_VALUE_CONFIRMATION_PATTERN = re.compile(
+    r"(?i)\b(confirm|proceed|place|approve)\b.{0,40}"
+    r"\b(high|2000|2,000|extra|additional)\b"
+)
+
+
+def _safe_text(value: str) -> str:
+    if not isinstance(value, str):
+        return str(value)
+    return _JWT_LIKE_PATTERN.sub(
+        "[REDACTED]",
+        _CREDENTIAL_PATTERN.sub("[REDACTED]", value),
+    )
+
+
+class AgentOrchestrator:
+    def __init__(
+        self,
+        session_store: InMemorySessionStore | None = None,
+        intent_recognizer: Callable[..., Awaitable[AgentIntent]] = recognize_intent,
+        action_executor: Callable[..., Awaitable[dict]] = execute_validated_action,
+    ):
+        self.session_store = session_store or InMemorySessionStore()
+        self.intent_recognizer = intent_recognizer
+        self.action_executor = action_executor
+        self._policy_locks: dict[tuple[int, str], asyncio.Lock] = {}
+        self._policy_locks_guard = asyncio.Lock()
+        self._policy_versions: dict[tuple[int, str], str | None] = {}
+
+    def _policy_key(
+        self,
+        authenticated_user_id: int,
+        session_id: str,
+    ) -> tuple[int, str]:
+        return authenticated_user_id, session_id
+
+    async def _get_policy_lock(
+        self,
+        authenticated_user_id: int,
+        session_id: str,
+    ) -> asyncio.Lock:
+        key = self._policy_key(authenticated_user_id, session_id)
+        async with self._policy_locks_guard:
+            lock = self._policy_locks.get(key)
+            if lock is None:
+                lock = asyncio.Lock()
+                self._policy_locks[key] = lock
+        return lock
+
+    async def get_action_policy(
+        self,
+        authenticated_user_id: int,
+        session_id: str,
+    ) -> ActionPolicy:
+        lock = await self._get_policy_lock(authenticated_user_id, session_id)
+        async with lock:
+            persisted = await self.session_store.get_policy(
+                session_id,
+                authenticated_user_id,
+            )
+            if persisted is None:
+                await self.session_store.create_policy(
+                    session_id,
+                    authenticated_user_id,
+                    workflow_state=ActionState.IDLE.value,
+                )
+                persisted = await self.session_store.get_policy(
+                    session_id,
+                    authenticated_user_id,
+                )
+            self._policy_versions[
+                self._policy_key(authenticated_user_id, session_id)
+            ] = persisted.get("updated_at") if persisted else None
+
+            try:
+                state = ActionState(persisted["workflow_state"])
+            except (KeyError, ValueError):
+                state = ActionState.IDLE
+
+            policy = ActionPolicy(authenticated_user_id, state=state)
+            confirmation_id = persisted.get("pending_confirmation_id")
+            confirmation_owner = persisted.get("confirmation_owner_user_id")
+            preview_total = persisted.get("preview_total")
+            if (
+                state in {ActionState.PREVIEW_PENDING, ActionState.AWAITING_CONFIRMATION}
+                and confirmation_id
+                and confirmation_owner == authenticated_user_id
+                and isinstance(preview_total, int)
+            ):
+                policy._preview_confirmation_id = confirmation_id
+                policy._preview_user_id = confirmation_owner
+                policy._preview_total = preview_total
+            return policy
+
+    async def clear_action_policy(
+        self,
+        authenticated_user_id: int,
+        session_id: str,
+    ) -> None:
+        lock = await self._get_policy_lock(authenticated_user_id, session_id)
+        async with lock:
+            key = self._policy_key(authenticated_user_id, session_id)
+            latest = await self.session_store.get_policy(session_id, authenticated_user_id)
+            expected = self._policy_versions.get(key)
+            if latest and expected and latest.get("updated_at") != expected:
+                return
+            await self.session_store.clear_pending_preview(
+                session_id,
+                authenticated_user_id,
+                workflow_state=ActionState.IDLE.value,
+            )
+            persisted = await self.session_store.get_policy(session_id, authenticated_user_id)
+            if persisted:
+                self._policy_versions[key] = persisted.get("updated_at")
+
+    async def _persist_action_policy(
+        self,
+        authenticated_user_id: int,
+        session_id: str,
+        policy: ActionPolicy,
+    ) -> dict:
+        lock = await self._get_policy_lock(authenticated_user_id, session_id)
+        async with lock:
+            key = self._policy_key(authenticated_user_id, session_id)
+            latest = await self.session_store.get_policy(session_id, authenticated_user_id)
+            expected = self._policy_versions.get(key)
+            if latest and expected and latest.get("updated_at") != expected:
+                return latest
+            updated = await self.session_store.update_policy(
+                session_id=session_id,
+                authenticated_user_id=authenticated_user_id,
+                workflow_state=policy.state.value,
+                pending_confirmation_id=policy._preview_confirmation_id,
+                confirmation_owner_user_id=(
+                    policy._preview_user_id
+                    if policy._preview_confirmation_id
+                    else None
+                ),
+                preview_total=policy._preview_total,
+            )
+            self._policy_versions[key] = updated.get("updated_at")
+            return updated
+
+    @staticmethod
+    def _structured_result(
+        response: str,
+        action: AgentAction,
+        tool_result: dict | None = None,
+        waiting_for_clarification: bool = False,
+        waiting_for_confirmation: bool = False,
+        success: bool = True,
+        error: str | None = None,
+        tool_name: str | None = None,
+    ) -> dict:
+        return {
+            "success": success,
+            "response": _safe_text(response),
+            "action": action.value,
+            "tool_name": tool_name,
+            "tool_result": tool_result,
+            "waiting_for_clarification": waiting_for_clarification,
+            "waiting_for_confirmation": waiting_for_confirmation,
+            "error": _safe_text(error) if error else None,
+        }
+
+    async def process_message(
+        self,
+        authenticated_user_id: int,
+        jwt_token: str,
+        session_id: str | None,
+        current_message: str,
+        profile_context: Mapping[str, Any] | None = None,
+        action_policy: ActionPolicy | None = None,
+    ) -> dict:
+        if isinstance(authenticated_user_id, bool) or not isinstance(authenticated_user_id, int):
+            return self._structured_result(
+                "The authenticated user context is invalid.",
+                AgentAction.ASK_QUESTION,
+                success=False,
+                error="Authenticated user context is invalid.",
+                waiting_for_clarification=True,
+            )
+        if authenticated_user_id < 1:
+            return self._structured_result(
+                "The authenticated user context is invalid.",
+                AgentAction.ASK_QUESTION,
+                success=False,
+                error="Authenticated user context is invalid.",
+                waiting_for_clarification=True,
+            )
+        if not isinstance(jwt_token, str) or not jwt_token.strip():
+            return self._structured_result(
+                "Authentication is required.",
+                AgentAction.ASK_QUESTION,
+                success=False,
+                error="Authentication is required.",
+            )
+        if not isinstance(current_message, str) or not current_message.strip():
+            return self._structured_result(
+                "What would you like to do?",
+                AgentAction.ASK_QUESTION,
+                success=True,
+                waiting_for_clarification=True,
+            )
+
+        try:
+            if session_id is None:
+                session = await self.session_store.create_session(authenticated_user_id)
+                session_id = session["session_id"]
+            else:
+                await self.session_store.get_session(session_id, authenticated_user_id)
+
+            history = await self.session_store.get_history(
+                session_id,
+                authenticated_user_id,
+                limit=20,
+            )
+        except SessionStoreError:
+            return self._structured_result(
+                "The conversation session is unavailable.",
+                AgentAction.ASK_QUESTION,
+                success=False,
+                error="Conversation session is unavailable.",
+            )
+        except Exception:
+            return self._structured_result(
+                "The conversation session could not be accessed safely.",
+                AgentAction.ASK_QUESTION,
+                success=False,
+                error="Conversation session could not be accessed safely.",
+            )
+
+        policy = await self.get_action_policy(authenticated_user_id, session_id)
+        if action_policy is not None:
+            if action_policy.authenticated_user_id != authenticated_user_id:
+                return self._structured_result(
+                    "The conversation policy is not valid for this user.",
+                    AgentAction.ASK_QUESTION,
+                    success=False,
+                    error="Conversation policy is not valid for this user.",
+                )
+            persisted = await self.session_store.get_policy(session_id, authenticated_user_id)
+            if persisted is None or persisted["workflow_state"] == ActionState.IDLE.value:
+                policy = action_policy
+                await self._persist_action_policy(
+                    authenticated_user_id,
+                    session_id,
+                    policy,
+                )
+        if policy.authenticated_user_id != authenticated_user_id:
+            return self._structured_result(
+                "The conversation policy is not valid for this user.",
+                AgentAction.ASK_QUESTION,
+                success=False,
+                error="Conversation policy is not valid for this user.",
+            )
+
+        try:
+            intent = await self.intent_recognizer(
+                current_message,
+                recent_history=history,
+                profile_context=dict(profile_context) if profile_context else None,
+            )
+        except Exception:
+            intent = None
+
+        if not isinstance(intent, AgentIntent):
+            await self._add_history_safely(
+                session_store=self.session_store,
+                session_id=session_id,
+                authenticated_user_id=authenticated_user_id,
+                user_message=current_message,
+                assistant_response="I could not safely determine the requested action.",
+            )
+            return self._structured_result(
+                "I could not safely determine the requested action.",
+                AgentAction.ASK_QUESTION,
+                success=False,
+                error="Intent recognition failed safely.",
+                waiting_for_clarification=True,
+            )
+
+        explicit_preview_confirmation = False
+        confirm_high_value = False
+        if intent.action == AgentAction.PLACE_ORDER:
+            is_pending_preview = policy.state in {
+                ActionState.PREVIEW_PENDING,
+                ActionState.AWAITING_CONFIRMATION,
+            }
+            positive_confirmation = bool(
+                _POSITIVE_CONFIRMATION_PATTERN.search(current_message)
+            )
+            if not is_pending_preview:
+                await self._persist_action_policy(
+                    authenticated_user_id,
+                    session_id,
+                    policy,
+                )
+                return await self._finish(
+                    session_id=session_id,
+                    authenticated_user_id=authenticated_user_id,
+                    current_message=current_message,
+                    response="There is no pending preview to confirm.",
+                    action=AgentAction.PLACE_ORDER,
+                    success=False,
+                    error="There is no pending preview to confirm.",
+                    waiting_for_confirmation=False,
+                )
+            explicit_preview_confirmation = positive_confirmation
+            confirm_high_value = bool(
+                _HIGH_VALUE_CONFIRMATION_PATTERN.search(current_message)
+            )
+
+        try:
+            executor_result = await self.action_executor(
+                intent,
+                jwt_token,
+                authenticated_user_id,
+                policy=policy,
+                explicit_preview_confirmation=explicit_preview_confirmation,
+                confirm_high_value=confirm_high_value,
+            )
+        except Exception:
+            executor_result = {
+                "success": False,
+                "action": intent.action.value,
+                "tool_name": None,
+                "error": "The requested action could not be completed safely.",
+            }
+
+        waiting_for_confirmation = (
+            intent.action == AgentAction.PREVIEW_ORDER
+            and policy.state in {
+                ActionState.PREVIEW_PENDING,
+                ActionState.AWAITING_CONFIRMATION,
+            }
+        )
+        waiting_for_clarification = (
+            intent.action == AgentAction.ASK_QUESTION
+            or intent.clarification_required
+        )
+
+        if isinstance(executor_result, Mapping):
+            success = bool(executor_result.get("success"))
+            tool_name = executor_result.get("tool_name")
+            tool_result = executor_result.get("result")
+            error = executor_result.get("error")
+            response = (
+                intent.response
+                if success
+                else error or "The requested action could not be completed."
+            )
+        else:
+            success = False
+            tool_name = None
+            tool_result = None
+            error = "The requested action could not be completed safely."
+            response = error
+
+        if intent.action == AgentAction.PLACE_ORDER:
+            waiting_for_confirmation = (
+                not success
+                and policy.state in {
+                    ActionState.AWAITING_CONFIRMATION,
+                    ActionState.PREVIEW_PENDING,
+                }
+            )
+
+        if intent.action == AgentAction.PLACE_ORDER:
+            if success:
+                await self.clear_action_policy(authenticated_user_id, session_id)
+            elif (
+                explicit_preview_confirmation
+                and not (
+                    policy._preview_total is not None
+                    and policy._preview_total > 2000
+                    and not confirm_high_value
+                )
+            ):
+                await self.clear_action_policy(authenticated_user_id, session_id)
+            else:
+                await self._persist_action_policy(
+                    authenticated_user_id,
+                    session_id,
+                    policy,
+                )
+        elif intent.action == AgentAction.CANCEL_ORDER and success:
+            await self.clear_action_policy(authenticated_user_id, session_id)
+        else:
+            await self._persist_action_policy(
+                authenticated_user_id,
+                session_id,
+                policy,
+            )
+
+        return await self._finish(
+            session_id=session_id,
+            authenticated_user_id=authenticated_user_id,
+            current_message=current_message,
+            response=response,
+            action=intent.action,
+            tool_result=tool_result if success else None,
+            tool_name=tool_name,
+            waiting_for_clarification=waiting_for_clarification,
+            waiting_for_confirmation=waiting_for_confirmation,
+            success=success,
+            error=error if not success else None,
+        )
+
+    async def _finish(
+        self,
+        session_id: str,
+        authenticated_user_id: int,
+        current_message: str,
+        response: str,
+        action: AgentAction,
+        tool_result: dict | None = None,
+        tool_name: str | None = None,
+        waiting_for_clarification: bool = False,
+        waiting_for_confirmation: bool = False,
+        success: bool = True,
+        error: str | None = None,
+    ) -> dict:
+        history_assistant_response = response
+        if success and action == AgentAction.SEARCH_RESTAURANTS and isinstance(tool_result, dict):
+            restaurant_items = tool_result.get("restaurants")
+            if isinstance(restaurant_items, list):
+                references = [
+                    {"id": item.get("id"), "name": item.get("name")}
+                    for item in restaurant_items
+                    if isinstance(item, dict)
+                    and isinstance(item.get("id"), str)
+                    and isinstance(item.get("name"), str)
+                ]
+                if references:
+                    history_assistant_response = (
+                        response
+                        + "\nRestaurant search context: "
+                        + json.dumps(references, ensure_ascii=False)
+                    )
+        await self._add_history_safely(
+            session_store=self.session_store,
+            session_id=session_id,
+            authenticated_user_id=authenticated_user_id,
+            user_message=current_message,
+            assistant_response=history_assistant_response,
+        )
+        return self._structured_result(
+            response=response,
+            action=action,
+            tool_result=tool_result,
+            waiting_for_clarification=waiting_for_clarification,
+            waiting_for_confirmation=waiting_for_confirmation,
+            success=success,
+            error=error,
+            tool_name=tool_name,
+        )
+
+    @staticmethod
+    async def _add_history_safely(
+        session_store: InMemorySessionStore,
+        session_id: str,
+        authenticated_user_id: int,
+        user_message: str,
+        assistant_response: str,
+    ) -> None:
+        safe_user = _safe_text(user_message).strip()
+        safe_assistant = _safe_text(assistant_response).strip()
+        if not safe_user:
+            safe_user = "A request was submitted."
+        if not safe_assistant:
+            safe_assistant = "I could not complete the request safely."
+        try:
+            await session_store.add_user_message(
+                session_id,
+                authenticated_user_id,
+                safe_user,
+            )
+            await session_store.add_assistant_message(
+                session_id,
+                authenticated_user_id,
+                safe_assistant,
+            )
+        except SessionStoreError:
+            return
