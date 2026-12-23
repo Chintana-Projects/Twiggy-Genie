@@ -4,9 +4,14 @@ import { AppHeader } from './components/AppHeader'
 import { Sidebar } from './components/Sidebar'
 import { ChatWorkspace } from './components/ChatWorkspace'
 import { AuthScreen } from './components/AuthScreen'
+
 import { useAuth } from './context/AuthContext'
 import type { ChatMessage } from './types/chat'
-import { createAgentSession, sendAgentMessage } from './services/agentService'
+import {
+  createAgentSession,
+  sendAgentMessage,
+  sendStructuredAgentAction,
+} from './services/agentService'
 import { ApiError } from './services/apiClient'
 import { CartPanel } from './components/CartPanel'
 import { useCart } from './context/CartContext'
@@ -19,6 +24,75 @@ function App() {
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [processing, setProcessing] = useState(false)
   const [sessionError, setSessionError] = useState('')
+  const [discoverModalOpen, setDiscoverModalOpen] = useState(false)
+const [discoverPrompt, setDiscoverPrompt] = useState('')
+const [activeQuickPick, setActiveQuickPick] = useState(0)
+
+const quickPickSuggestions = [
+  {
+    label: '🌶️ Spicy',
+    prompt: 'Find something spicy for me',
+  },
+  {
+    label: '🥗 Healthy',
+    prompt: 'Suggest healthy meals for me',
+  },
+  {
+    label: '🍰 Desserts',
+    prompt: 'Show me some delicious desserts',
+  },
+]
+useEffect(() => {
+  if (activeView !== 'discover') return
+
+  const interval = window.setInterval(() => {
+    setActiveQuickPick((current) => (current + 1) % 3)
+  }, 3000)
+
+  return () => window.clearInterval(interval)
+}, [activeView])
+const discoverInputRef = useRef<HTMLInputElement | null>(null)
+useEffect(() => {
+  if (activeView !== 'discover' || discoverModalOpen) return
+
+  const timer = window.setTimeout(() => {
+    discoverInputRef.current?.focus()
+  }, 100)
+
+  return () => window.clearTimeout(timer)
+}, [activeView, discoverModalOpen])
+
+useEffect(() => {
+  if (activeView !== 'discover') return
+
+  const alreadyShown = sessionStorage.getItem('twiggy-discover-welcome')
+
+  if (!alreadyShown) {
+    const timer = window.setTimeout(() => {
+      setDiscoverModalOpen(true)
+      sessionStorage.setItem('twiggy-discover-welcome', 'true')
+    }, 700)
+
+    return () => window.clearTimeout(timer)
+  }
+}, [activeView])
+
+const startDiscoverChat = (message?: string) => {
+  const prompt = (message ?? discoverPrompt).trim()
+
+  if (!prompt) {
+    setActiveView('assistant')
+    setDiscoverModalOpen(false)
+    return
+  }
+
+  setDiscoverModalOpen(false)
+  setDiscoverPrompt('')
+  setActiveView('assistant')
+  void submitMessage(prompt)
+}
+  const [cartToast, setCartToast] = useState('')
+  const cartToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [pendingConfirmation, setPendingConfirmation] = useState<{
     highValue: boolean
   } | null>(null)
@@ -148,6 +222,103 @@ function App() {
     }
   }
 
+  const handleStructuredAction = async (
+    action: 'GET_MENU' | 'ADD_TO_CART',
+    arguments_: Record<string, unknown>,
+  ) => {
+    if (submissionLockRef.current) return
+
+    submissionLockRef.current = true
+    setProcessing(true)
+
+    const generation = requestGenerationRef.current
+    const submitUserId = user.id
+
+    try {
+      const token = getAccessToken()
+
+      if (!token) {
+        setSessionError('Please sign in again.')
+        return
+      }
+
+      const activeSessionId = await ensureSession(token)
+
+      if (
+        generation !== requestGenerationRef.current ||
+        activeUserIdRef.current !== submitUserId
+      ) {
+        return
+      }
+
+      setSessionId(activeSessionId)
+      activeRequestSessionRef.current = activeSessionId
+
+      const response = await sendStructuredAgentAction(
+        token,
+        activeSessionId,
+        action,
+        arguments_,
+      )
+
+      if (
+        generation !== requestGenerationRef.current ||
+        activeUserIdRef.current !== submitUserId ||
+        activeRequestSessionRef.current !== activeSessionId
+      ) {
+        return
+      }
+
+      if (response.success && response.action === 'ADD_TO_CART') {
+  await refreshCart()
+
+  setCartToast('Item added to cart successfully')
+
+  if (cartToastTimerRef.current) {
+    clearTimeout(cartToastTimerRef.current)
+  }
+
+  cartToastTimerRef.current = setTimeout(() => {
+    setCartToast('')
+    cartToastTimerRef.current = null
+  }, 1000)
+
+  return
+}
+
+      setMessages((current) => [
+        ...current,
+        {
+          id: crypto.randomUUID(),
+          role: response.success ? 'assistant' : 'error',
+          content: response.success
+            ? response.response
+            : response.error || 'The action could not be completed.',
+          action: response.action,
+          toolName: response.tool_name ?? undefined,
+          toolResult: response.tool_result,
+          waitingForConfirmation: response.waiting_for_confirmation,
+          waitingForClarification: response.waiting_for_clarification,
+        },
+      ])
+    } catch (error) {
+      if (
+        generation === requestGenerationRef.current &&
+        activeUserIdRef.current === submitUserId
+      ) {
+        setSessionError(
+          error instanceof ApiError
+            ? error.message
+            : 'Unable to complete the requested action.',
+        )
+      }
+    } finally {
+      submissionLockRef.current = false
+      setProcessing(false)
+    }
+  }
+
+
   const submitMessage = async (content: string) => {
     const trimmed = content.trim()
     if (!trimmed || submissionLockRef.current) return
@@ -206,22 +377,24 @@ function App() {
       ) {
         return
       }
+const highValue =
+  typeof response.tool_result === 'object'
+  && response.tool_result !== null
+  && 'requires_extra_confirmation' in response.tool_result
+  && (response.tool_result as {
+    requires_extra_confirmation?: unknown
+  }).requires_extra_confirmation === true
 
-      if (!response.success && !response.waiting_for_confirmation && response.error) {
-        setPendingConfirmation(null)
-      }
+// Show confirmation only when the order preview succeeded.
+const previewSucceeded =
+  response.success === true
+  && response.action === 'PREVIEW_ORDER'
+  && response.waiting_for_confirmation === true
 
-      const highValue =
-        typeof response.tool_result === 'object'
-        && response.tool_result !== null
-        && 'requires_extra_confirmation' in response.tool_result
-        && (response.tool_result as { requires_extra_confirmation?: unknown }).requires_extra_confirmation === true
+setPendingConfirmation(
+  previewSucceeded ? { highValue } : null,
+)
 
-      setPendingConfirmation(
-        response.waiting_for_confirmation
-          ? { highValue }
-          : null,
-      )
 
       if (
         response.success
@@ -330,10 +503,12 @@ return (
   />
 )}
 
+
           {activeView === 'assistant' && (
             <ChatWorkspace
               messages={messages}
               onSubmit={submitMessage}
+              onStructuredAction={handleStructuredAction}
               onSuggestion={submitMessage}
               processing={processing}
               sessionError={sessionError}
@@ -349,16 +524,118 @@ return (
             />
           )}
 
-          {activeView === 'discover' && (
-            <section className="coming-soon-view">
-              <span>01 / DISCOVER</span>
-              <h1>Find your next favourite.</h1>
-              <p>Discover restaurants and food through Twiggy Genie.</p>
-              <button onClick={() => setActiveView('assistant')}>
-                Explore with AI <span>→</span>
-              </button>
-            </section>
-          )}
+       {activeView === 'discover' && (
+  <div className="discover-food-layer">
+    <button type="button" className="discover-dish dish-one" onClick={() => setDiscoverPrompt('Show me pizza near me')} aria-label="Find pizza">
+      <img src="https://images.unsplash.com/photo-1513104890138-7c749659a591?w=700" alt="" />
+      <span className="discover-dish-label">Pizza</span>
+    </button>
+
+    <button type="button" className="discover-dish dish-two" onClick={() => setDiscoverPrompt('Show me burgers near me')} aria-label="Find burgers">
+      <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=700" alt="" />
+      <span className="discover-dish-label">Burger</span>
+    </button>
+
+    <button type="button" className="discover-dish dish-three" onClick={() => setDiscoverPrompt('Show me sushi near me')} aria-label="Find sushi">
+      <img src="https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=700" alt="" />
+      <span className="discover-dish-label">Sushi</span>
+    </button>
+
+    <button type="button" className="discover-dish dish-four" onClick={() => setDiscoverPrompt('Show me pasta near me')} aria-label="Find pasta">
+      <img src="https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=700" alt="" />
+      <span className="discover-dish-label">Pasta</span>
+    </button>
+
+    <button type="button" className="discover-dish dish-five" onClick={() => setDiscoverPrompt('Show me healthy bowls near me')} aria-label="Find healthy bowls">
+      <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=700" alt="" />
+      <span className="discover-dish-label">Healthy Bowl</span>
+    </button>
+
+    <button type="button" className="discover-dish dish-six" onClick={() => setDiscoverPrompt('Show me biryani near me')} aria-label="Find biryani">
+      <img
+  src="https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=700"
+  alt=""
+/>
+      <span className="discover-dish-label">Biryani</span>
+    </button>
+
+    <button type="button" className="discover-dish dish-seven" onClick={() => setDiscoverPrompt('Show me dumplings near me')} aria-label="Find dumplings">
+      <img src="https://images.unsplash.com/photo-1601050690597-df0568f70950?w=700" alt="" />
+      <span className="discover-dish-label">Dumplings</span>
+    </button>
+
+    <button type="button" className="discover-dish dish-eight" onClick={() => setDiscoverPrompt('Show me desserts near me')} aria-label="Find desserts">
+      <img src="https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=700" alt="" />
+      <span className="discover-dish-label">Desserts</span>
+    </button>
+  </div>
+)}
+{activeView === 'discover' && (
+  <section className="discover-center-hero">
+    <div className="discover-hero-content">
+      <span className="discover-eyebrow">
+        ✦ YOUR PERSONAL AI FOOD COMPANION
+      </span>
+
+      <h1>
+        Let Genie pick <span>for you.</span>
+      </h1>
+
+      <p className="discover-hero-subtitle">
+        Cravings? Preferences? Budget?
+        Tell Genie what you want. We'll find your perfect meal.
+      </p>
+
+      <form
+        className="discover-prompt-box"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (discoverPrompt.trim()) {
+            startDiscoverChat(discoverPrompt)
+          }
+        }}
+      >
+       <input
+  ref={discoverInputRef}
+  value={discoverPrompt}
+  onChange={(event) => setDiscoverPrompt(event.target.value)}
+  placeholder="I'm craving something delicious..."
+  aria-label="Tell Genie what you want to eat"
+/>
+
+        <button type="submit" disabled={!discoverPrompt.trim()}>
+          Ask Genie <span>↗</span>
+        </button>
+      </form>
+
+      <div className="discover-quick-picks">
+  <span>TRY SOMETHING</span>
+
+  <button
+    key={activeQuickPick}
+    type="button"
+    className="discover-rotating-chip"
+    onClick={() =>
+      setDiscoverPrompt(quickPickSuggestions[activeQuickPick].prompt)
+    }
+  >
+    {quickPickSuggestions[activeQuickPick].label}
+  </button>
+
+  <button
+    type="button"
+    onClick={() => setDiscoverPrompt('Find delicious food under ₹300')}
+  >
+    💸 Under ₹300
+  </button>
+</div>
+
+      <div className="discover-hero-footer">
+        <span>✦</span> DISCOVER. DECIDE. DINE.
+      </div>
+    </div>
+  </section>
+)}
 
           {activeView === 'menu' && (
             <section className="coming-soon-view">
@@ -373,10 +650,96 @@ return (
         </div>
       </div>
     </div>
+    {activeView === 'discover' && (
+  <>
+    {discoverModalOpen && (
+      <div
+        className="genie-welcome-backdrop"
+        onClick={() => setDiscoverModalOpen(false)}
+      >
+        <div
+          className="genie-welcome-modal"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <button
+            className="genie-modal-close"
+            onClick={() => setDiscoverModalOpen(false)}
+            aria-label="Close welcome popup"
+          >
+            ×
+          </button>
 
+          <div className="genie-modal-icon">✦</div>
+
+          <span className="genie-modal-eyebrow">
+            YOUR PERSONAL FOOD ASSISTANT
+          </span>
+
+          <h2>
+            Hungry for something <span>amazing?</span>
+          </h2>
+
+          <p>
+            Hey there! I'm Twiggy Genie. Tell me what you're craving,
+            and I'll find something delicious for you.
+          </p>
+
+          <form
+            className="genie-modal-form"
+            onSubmit={(event) => {
+              event.preventDefault()
+              startDiscoverChat()
+            }}
+          >
+            <input
+              autoFocus
+              value={discoverPrompt}
+              onChange={(event) => setDiscoverPrompt(event.target.value)}
+              placeholder="What are you craving today?"
+            />
+
+            <button type="submit">
+              <span>Start chatting</span>
+              <span>↗</span>
+            </button>
+          </form>
+
+          <div className="genie-quick-label">OR TRY SOMETHING LIKE</div>
+
+          <div className="genie-quick-chips">
+            {['Spicy food', 'Healthy meals', 'Under ₹300', 'Desserts'].map(
+              (item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => startDiscoverChat(item)}
+                >
+                  {item}
+                </button>
+              ),
+            )}
+          </div>
+
+          <button
+            className="genie-browse-button"
+            onClick={() => setDiscoverModalOpen(false)}
+          >
+            No thanks, let me browse
+          </button>
+        </div>
+      </div>
+    )}
+  </>
+)}
     <CartPanel />
+
+    {cartToast && (
+      <div className="cart-success-toast" role="status">
+        <span>✓</span>
+        {cartToast}
+      </div>
+    )}
   </div>
 )
 }
-
 export default App

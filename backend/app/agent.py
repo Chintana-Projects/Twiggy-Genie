@@ -1,3 +1,4 @@
+
 import asyncio
 import re
 import json
@@ -21,9 +22,18 @@ _CREDENTIAL_PATTERN = re.compile(
 _JWT_LIKE_PATTERN = re.compile(
     r"\b[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b"
 )
+
+# Explicit confirmation messages accepted after a valid preview.
 _POSITIVE_CONFIRMATION_PATTERN = re.compile(
-    r"(?i)\b(yes|confirm|confirmed|proceed|place|go ahead|sure)\b"
+    r"(?i)^\s*(?:"
+    r"yes(?:\s*,\s*(?:please\s*)?(?:place the order|confirm the additional ₹[\d,]+ charge))?"
+    r"|confirm(?:ed)?"
+    r"|proceed"
+    r"|go ahead"
+    r"|sure"
+    r")\s*[.!]?\s*$"
 )
+
 _HIGH_VALUE_CONFIRMATION_PATTERN = re.compile(
     r"(?i)\b(confirm|proceed|place|approve)\b.{0,40}"
     r"\b(high|2000|2,000|extra|additional)\b"
@@ -78,12 +88,17 @@ class AgentOrchestrator:
         authenticated_user_id: int,
         session_id: str,
     ) -> ActionPolicy:
-        lock = await self._get_policy_lock(authenticated_user_id, session_id)
+        lock = await self._get_policy_lock(
+            authenticated_user_id,
+            session_id,
+        )
+
         async with lock:
             persisted = await self.session_store.get_policy(
                 session_id,
                 authenticated_user_id,
             )
+
             if persisted is None:
                 await self.session_store.create_policy(
                     session_id,
@@ -94,6 +109,7 @@ class AgentOrchestrator:
                     session_id,
                     authenticated_user_id,
                 )
+
             self._policy_versions[
                 self._policy_key(authenticated_user_id, session_id)
             ] = persisted.get("updated_at") if persisted else None
@@ -104,11 +120,18 @@ class AgentOrchestrator:
                 state = ActionState.IDLE
 
             policy = ActionPolicy(authenticated_user_id, state=state)
+
             confirmation_id = persisted.get("pending_confirmation_id")
-            confirmation_owner = persisted.get("confirmation_owner_user_id")
+            confirmation_owner = persisted.get(
+                "confirmation_owner_user_id"
+            )
             preview_total = persisted.get("preview_total")
+
             if (
-                state in {ActionState.PREVIEW_PENDING, ActionState.AWAITING_CONFIRMATION}
+                state in {
+                    ActionState.PREVIEW_PENDING,
+                    ActionState.AWAITING_CONFIRMATION,
+                }
                 and confirmation_id
                 and confirmation_owner == authenticated_user_id
                 and isinstance(preview_total, int)
@@ -116,6 +139,7 @@ class AgentOrchestrator:
                 policy._preview_confirmation_id = confirmation_id
                 policy._preview_user_id = confirmation_owner
                 policy._preview_total = preview_total
+
             return policy
 
     async def clear_action_policy(
@@ -123,19 +147,38 @@ class AgentOrchestrator:
         authenticated_user_id: int,
         session_id: str,
     ) -> None:
-        lock = await self._get_policy_lock(authenticated_user_id, session_id)
+        lock = await self._get_policy_lock(
+            authenticated_user_id,
+            session_id,
+        )
+
         async with lock:
-            key = self._policy_key(authenticated_user_id, session_id)
-            latest = await self.session_store.get_policy(session_id, authenticated_user_id)
+            key = self._policy_key(
+                authenticated_user_id,
+                session_id,
+            )
+
+            latest = await self.session_store.get_policy(
+                session_id,
+                authenticated_user_id,
+            )
+
             expected = self._policy_versions.get(key)
+
             if latest and expected and latest.get("updated_at") != expected:
                 return
+
             await self.session_store.clear_pending_preview(
                 session_id,
                 authenticated_user_id,
                 workflow_state=ActionState.IDLE.value,
             )
-            persisted = await self.session_store.get_policy(session_id, authenticated_user_id)
+
+            persisted = await self.session_store.get_policy(
+                session_id,
+                authenticated_user_id,
+            )
+
             if persisted:
                 self._policy_versions[key] = persisted.get("updated_at")
 
@@ -145,13 +188,27 @@ class AgentOrchestrator:
         session_id: str,
         policy: ActionPolicy,
     ) -> dict:
-        lock = await self._get_policy_lock(authenticated_user_id, session_id)
+        lock = await self._get_policy_lock(
+            authenticated_user_id,
+            session_id,
+        )
+
         async with lock:
-            key = self._policy_key(authenticated_user_id, session_id)
-            latest = await self.session_store.get_policy(session_id, authenticated_user_id)
+            key = self._policy_key(
+                authenticated_user_id,
+                session_id,
+            )
+
+            latest = await self.session_store.get_policy(
+                session_id,
+                authenticated_user_id,
+            )
+
             expected = self._policy_versions.get(key)
+
             if latest and expected and latest.get("updated_at") != expected:
                 return latest
+
             updated = await self.session_store.update_policy(
                 session_id=session_id,
                 authenticated_user_id=authenticated_user_id,
@@ -164,6 +221,7 @@ class AgentOrchestrator:
                 ),
                 preview_total=policy._preview_total,
             )
+
             self._policy_versions[key] = updated.get("updated_at")
             return updated
 
@@ -189,6 +247,148 @@ class AgentOrchestrator:
             "error": _safe_text(error) if error else None,
         }
 
+    async def process_structured_action(
+        self,
+        authenticated_user_id: int,
+        jwt_token: str,
+        session_id: str,
+        action: AgentAction,
+        arguments: Mapping[str, Any],
+    ) -> dict:
+        # Only expose the two actions required by restaurant and dish buttons.
+        if action not in {
+            AgentAction.GET_MENU,
+            AgentAction.ADD_TO_CART,
+        }:
+            return self._structured_result(
+                "This structured action is not supported.",
+                AgentAction.ASK_QUESTION,
+                success=False,
+                error="Unsupported structured action.",
+            )
+
+        if (
+            isinstance(authenticated_user_id, bool)
+            or not isinstance(authenticated_user_id, int)
+            or authenticated_user_id < 1
+        ):
+            return self._structured_result(
+                "The authenticated user context is invalid.",
+                AgentAction.ASK_QUESTION,
+                success=False,
+                error="Authenticated user context is invalid.",
+            )
+
+        if not isinstance(jwt_token, str) or not jwt_token.strip():
+            return self._structured_result(
+                "Authentication is required.",
+                AgentAction.ASK_QUESTION,
+                success=False,
+                error="Authentication is required.",
+            )
+
+        try:
+            await self.session_store.get_session(
+                session_id,
+                authenticated_user_id,
+            )
+        except SessionStoreError:
+            return self._structured_result(
+                "The conversation session is unavailable.",
+                action,
+                success=False,
+                error="Conversation session is unavailable.",
+            )
+        except Exception:
+            return self._structured_result(
+                "The conversation session could not be accessed safely.",
+                action,
+                success=False,
+                error="Conversation session could not be accessed safely.",
+            )
+
+        try:
+            intent = AgentIntent(
+                action=action,
+                response=(
+                    "Here is the restaurant menu."
+                    if action == AgentAction.GET_MENU
+                    else "The dish was added to your cart."
+                ),
+                tool_arguments=dict(arguments),
+            )
+        except Exception:
+            return self._structured_result(
+                "The requested action contains invalid arguments.",
+                action,
+                success=False,
+                error="Invalid structured action arguments.",
+            )
+
+        policy = await self.get_action_policy(
+            authenticated_user_id,
+            session_id,
+        )
+
+        try:
+            executor_result = await self.action_executor(
+                intent,
+                jwt_token,
+                authenticated_user_id,
+                policy=policy,
+            )
+        except Exception:
+            executor_result = {
+                "success": False,
+                "tool_name": None,
+                "error": "The requested action could not be completed safely.",
+            }
+
+        success = (
+            isinstance(executor_result, Mapping)
+            and bool(executor_result.get("success"))
+        )
+
+        tool_name = (
+            executor_result.get("tool_name")
+            if isinstance(executor_result, Mapping)
+            else None
+        )
+
+        tool_result = (
+            executor_result.get("result")
+            if isinstance(executor_result, Mapping)
+            else None
+        )
+
+        error = (
+            executor_result.get("error")
+            if isinstance(executor_result, Mapping)
+            else "The requested action could not be completed safely."
+        )
+
+        await self._persist_action_policy(
+            authenticated_user_id,
+            session_id,
+            policy,
+        )
+
+        return await self._finish(
+            session_id=session_id,
+            authenticated_user_id=authenticated_user_id,
+            current_message=f"Structured action: {action.value}",
+            response=(
+                intent.response
+                if success
+                else error or "The requested action could not be completed."
+            ),
+            action=action,
+            tool_result=tool_result if success else None,
+            tool_name=tool_name,
+            success=success,
+            error=error if not success else None,
+        )
+
     async def process_message(
         self,
         authenticated_user_id: int,
@@ -198,7 +398,10 @@ class AgentOrchestrator:
         profile_context: Mapping[str, Any] | None = None,
         action_policy: ActionPolicy | None = None,
     ) -> dict:
-        if isinstance(authenticated_user_id, bool) or not isinstance(authenticated_user_id, int):
+        if (
+            isinstance(authenticated_user_id, bool)
+            or not isinstance(authenticated_user_id, int)
+        ):
             return self._structured_result(
                 "The authenticated user context is invalid.",
                 AgentAction.ASK_QUESTION,
@@ -206,6 +409,7 @@ class AgentOrchestrator:
                 error="Authenticated user context is invalid.",
                 waiting_for_clarification=True,
             )
+
         if authenticated_user_id < 1:
             return self._structured_result(
                 "The authenticated user context is invalid.",
@@ -214,6 +418,7 @@ class AgentOrchestrator:
                 error="Authenticated user context is invalid.",
                 waiting_for_clarification=True,
             )
+
         if not isinstance(jwt_token, str) or not jwt_token.strip():
             return self._structured_result(
                 "Authentication is required.",
@@ -221,6 +426,7 @@ class AgentOrchestrator:
                 success=False,
                 error="Authentication is required.",
             )
+
         if not isinstance(current_message, str) or not current_message.strip():
             return self._structured_result(
                 "What would you like to do?",
@@ -231,16 +437,22 @@ class AgentOrchestrator:
 
         try:
             if session_id is None:
-                session = await self.session_store.create_session(authenticated_user_id)
+                session = await self.session_store.create_session(
+                    authenticated_user_id
+                )
                 session_id = session["session_id"]
             else:
-                await self.session_store.get_session(session_id, authenticated_user_id)
+                await self.session_store.get_session(
+                    session_id,
+                    authenticated_user_id,
+                )
 
             history = await self.session_store.get_history(
                 session_id,
                 authenticated_user_id,
                 limit=20,
             )
+
         except SessionStoreError:
             return self._structured_result(
                 "The conversation session is unavailable.",
@@ -256,7 +468,11 @@ class AgentOrchestrator:
                 error="Conversation session could not be accessed safely.",
             )
 
-        policy = await self.get_action_policy(authenticated_user_id, session_id)
+        policy = await self.get_action_policy(
+            authenticated_user_id,
+            session_id,
+        )
+
         if action_policy is not None:
             if action_policy.authenticated_user_id != authenticated_user_id:
                 return self._structured_result(
@@ -265,14 +481,23 @@ class AgentOrchestrator:
                     success=False,
                     error="Conversation policy is not valid for this user.",
                 )
-            persisted = await self.session_store.get_policy(session_id, authenticated_user_id)
-            if persisted is None or persisted["workflow_state"] == ActionState.IDLE.value:
+
+            persisted = await self.session_store.get_policy(
+                session_id,
+                authenticated_user_id,
+            )
+
+            if (
+                persisted is None
+                or persisted["workflow_state"] == ActionState.IDLE.value
+            ):
                 policy = action_policy
                 await self._persist_action_policy(
                     authenticated_user_id,
                     session_id,
                     policy,
                 )
+
         if policy.authenticated_user_id != authenticated_user_id:
             return self._structured_result(
                 "The conversation policy is not valid for this user.",
@@ -281,14 +506,65 @@ class AgentOrchestrator:
                 error="Conversation policy is not valid for this user.",
             )
 
-        try:
-            intent = await self.intent_recognizer(
-                current_message,
-                recent_history=history,
-                profile_context=dict(profile_context) if profile_context else None,
+        # ---------------------------------------------------------
+        # ORDER CONFIRMATION FIX
+        # ---------------------------------------------------------
+        # If the authenticated user already has an active preview
+        # and explicitly confirms it, use the confirmation ID stored
+        # in the backend policy instead of asking the LLM to provide it.
+        #
+        # This does not bypass validation. The PLACE_ORDER action
+        # still passes through tool_executor and backend guardrails.
+        # ---------------------------------------------------------
+
+        pending_confirmation_id = policy._preview_confirmation_id
+
+        has_owned_pending_preview = (
+            policy.state in {
+                ActionState.PREVIEW_PENDING,
+                ActionState.AWAITING_CONFIRMATION,
+            }
+            and isinstance(pending_confirmation_id, str)
+            and bool(pending_confirmation_id.strip())
+            and policy._preview_user_id == policy.authenticated_user_id
+        )
+
+        explicit_confirmation = bool(
+            _POSITIVE_CONFIRMATION_PATTERN.search(current_message)
+        )
+
+        confirm_high_value = False
+
+        if has_owned_pending_preview and explicit_confirmation:
+            confirm_high_value = bool(
+                _HIGH_VALUE_CONFIRMATION_PATTERN.search(current_message)
             )
-        except Exception:
-            intent = None
+
+            intent = AgentIntent(
+                action=AgentAction.PLACE_ORDER,
+                response=(
+                    "Your confirmation has been received. "
+                    "I'm validating your order."
+                ),
+                tool_arguments={
+                    "confirmation_id": pending_confirmation_id,
+                    "confirm_high_value": confirm_high_value,
+                },
+            )
+
+        else:
+            try:
+                intent = await self.intent_recognizer(
+                    current_message,
+                    recent_history=history,
+                    profile_context=(
+                        dict(profile_context)
+                        if profile_context
+                        else None
+                    ),
+                )
+            except Exception:
+                intent = None
 
         if not isinstance(intent, AgentIntent):
             await self._add_history_safely(
@@ -296,8 +572,11 @@ class AgentOrchestrator:
                 session_id=session_id,
                 authenticated_user_id=authenticated_user_id,
                 user_message=current_message,
-                assistant_response="I could not safely determine the requested action.",
+                assistant_response=(
+                    "I could not safely determine the requested action."
+                ),
             )
+
             return self._structured_result(
                 "I could not safely determine the requested action.",
                 AgentAction.ASK_QUESTION,
@@ -307,21 +586,25 @@ class AgentOrchestrator:
             )
 
         explicit_preview_confirmation = False
-        confirm_high_value = False
+
+        # Preserve the existing confirmation and high-value checks.
         if intent.action == AgentAction.PLACE_ORDER:
             is_pending_preview = policy.state in {
                 ActionState.PREVIEW_PENDING,
                 ActionState.AWAITING_CONFIRMATION,
             }
+
             positive_confirmation = bool(
                 _POSITIVE_CONFIRMATION_PATTERN.search(current_message)
             )
+
             if not is_pending_preview:
                 await self._persist_action_policy(
                     authenticated_user_id,
                     session_id,
                     policy,
                 )
+
                 return await self._finish(
                     session_id=session_id,
                     authenticated_user_id=authenticated_user_id,
@@ -332,7 +615,9 @@ class AgentOrchestrator:
                     error="There is no pending preview to confirm.",
                     waiting_for_confirmation=False,
                 )
+
             explicit_preview_confirmation = positive_confirmation
+
             confirm_high_value = bool(
                 _HIGH_VALUE_CONFIRMATION_PATTERN.search(current_message)
             )
@@ -346,6 +631,7 @@ class AgentOrchestrator:
                 explicit_preview_confirmation=explicit_preview_confirmation,
                 confirm_high_value=confirm_high_value,
             )
+
         except Exception:
             executor_result = {
                 "success": False,
@@ -361,6 +647,7 @@ class AgentOrchestrator:
                 ActionState.AWAITING_CONFIRMATION,
             }
         )
+
         waiting_for_clarification = (
             intent.action == AgentAction.ASK_QUESTION
             or intent.clarification_required
@@ -371,11 +658,13 @@ class AgentOrchestrator:
             tool_name = executor_result.get("tool_name")
             tool_result = executor_result.get("result")
             error = executor_result.get("error")
+
             response = (
                 intent.response
                 if success
                 else error or "The requested action could not be completed."
             )
+
         else:
             success = False
             tool_name = None
@@ -394,7 +683,11 @@ class AgentOrchestrator:
 
         if intent.action == AgentAction.PLACE_ORDER:
             if success:
-                await self.clear_action_policy(authenticated_user_id, session_id)
+                await self.clear_action_policy(
+                    authenticated_user_id,
+                    session_id,
+                )
+
             elif (
                 explicit_preview_confirmation
                 and not (
@@ -403,15 +696,24 @@ class AgentOrchestrator:
                     and not confirm_high_value
                 )
             ):
-                await self.clear_action_policy(authenticated_user_id, session_id)
+                await self.clear_action_policy(
+                    authenticated_user_id,
+                    session_id,
+                )
+
             else:
                 await self._persist_action_policy(
                     authenticated_user_id,
                     session_id,
                     policy,
                 )
+
         elif intent.action == AgentAction.CANCEL_ORDER and success:
-            await self.clear_action_policy(authenticated_user_id, session_id)
+            await self.clear_action_policy(
+                authenticated_user_id,
+                session_id,
+            )
+
         else:
             await self._persist_action_policy(
                 authenticated_user_id,
@@ -448,22 +750,36 @@ class AgentOrchestrator:
         error: str | None = None,
     ) -> dict:
         history_assistant_response = response
-        if success and action == AgentAction.SEARCH_RESTAURANTS and isinstance(tool_result, dict):
+
+        if (
+            success
+            and action == AgentAction.SEARCH_RESTAURANTS
+            and isinstance(tool_result, dict)
+        ):
             restaurant_items = tool_result.get("restaurants")
+
             if isinstance(restaurant_items, list):
                 references = [
-                    {"id": item.get("id"), "name": item.get("name")}
+                    {
+                        "id": item.get("id"),
+                        "name": item.get("name"),
+                    }
                     for item in restaurant_items
                     if isinstance(item, dict)
                     and isinstance(item.get("id"), str)
                     and isinstance(item.get("name"), str)
                 ]
+
                 if references:
                     history_assistant_response = (
                         response
                         + "\nRestaurant search context: "
-                        + json.dumps(references, ensure_ascii=False)
+                        + json.dumps(
+                            references,
+                            ensure_ascii=False,
+                        )
                     )
+
         await self._add_history_safely(
             session_store=self.session_store,
             session_id=session_id,
@@ -471,6 +787,7 @@ class AgentOrchestrator:
             user_message=current_message,
             assistant_response=history_assistant_response,
         )
+
         return self._structured_result(
             response=response,
             action=action,
@@ -492,20 +809,25 @@ class AgentOrchestrator:
     ) -> None:
         safe_user = _safe_text(user_message).strip()
         safe_assistant = _safe_text(assistant_response).strip()
+
         if not safe_user:
             safe_user = "A request was submitted."
+
         if not safe_assistant:
             safe_assistant = "I could not complete the request safely."
+
         try:
             await session_store.add_user_message(
                 session_id,
                 authenticated_user_id,
                 safe_user,
             )
+
             await session_store.add_assistant_message(
                 session_id,
                 authenticated_user_id,
                 safe_assistant,
             )
+
         except SessionStoreError:
             return

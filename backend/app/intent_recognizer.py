@@ -18,8 +18,7 @@ from .prompts import (
     TWIGGY_GENIE_SYSTEM_PROMPT,
     UNTRUSTED_DATA_PROMPT,
 )
-from .schemas import AgentIntent
-
+from .schemas import AgentAction, AgentIntent
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +30,37 @@ _CREDENTIAL_PATTERN = re.compile(
 _PROFILE_OVERRIDE_PATTERN = re.compile(
     r"(?i)\b(change|override|replace|ignore|set)\b.{0,40}"
     r"\b(diet|dietary preference|allergen|allergy|restrictions?|city|budget)\b"
+)
+
+_PREVIEW_ORDER_PATTERN = re.compile(
+    r"(?i)\b(?:"
+    r"provide|show|display|view|generate|prepare|create|"
+    r"preview|calculate"
+    r")\b.{0,50}\b(?:"
+    r"my\s+)?(?:order|cart)(?:\s+(?:preview|summary|total))?\b"
+    r"|"
+    r"\b(?:order|cart)\s+(?:preview|summary|total)\b"
+)
+
+_PREVIEW_NEGATION_PATTERN = re.compile(
+    r"(?i)\b(?:don't|do not|dont|never|not)\b.{0,25}"
+    r"\b(?:preview|show|display|generate|prepare)\b"
+)
+
+_TRACK_ORDER_PATTERN = re.compile(
+    r"(?i)\b(?:track|check|show|get|find|"
+    r"where\s+is|where's|what\s+is\s+the\s+status\s+of)"
+    r"\b.{0,40}?\border\s*#?\s*(\d+)\b"
+)
+
+_CANCEL_ORDER_PATTERN = re.compile(
+    r"(?i)\b(?:cancel|取消)\b.{0,40}?"
+    r"\border\s*#?\s*(\d+)\b"
+)
+
+_CANCEL_NEGATION_PATTERN = re.compile(
+    r"(?i)\b(?:don't|do not|dont|never|not)\b.{0,25}"
+    r"\bcancel\b"
 )
 
 
@@ -183,6 +213,7 @@ def _normalize_payload(
     elif "message" in normalized:
         normalized.pop("message")
 
+    # Normalize SEARCH_RESTAURANTS arguments.
     if normalized.get("action") == "SEARCH_RESTAURANTS":
         arguments = normalized.get("tool_arguments")
 
@@ -202,7 +233,10 @@ def _normalize_payload(
                         "max_price_band must be an integer between 1 and 4"
                     ) from exc
 
-                if isinstance(price_band, float) and not price_band.is_integer():
+                if (
+                    isinstance(price_band, float)
+                    and not price_band.is_integer()
+                ):
                     raise ValueError(
                         "max_price_band cannot contain a decimal value"
                     )
@@ -226,6 +260,16 @@ def _normalize_payload(
                     )
 
                 arguments["max_price_band"] = numeric_band
+
+    # Normalize TRACK_ORDER arguments.
+    if normalized.get("action") == "TRACK_ORDER":
+        arguments = normalized.get("tool_arguments")
+
+        if isinstance(arguments, dict):
+            order_id = arguments.get("order_id")
+
+            if isinstance(order_id, str) and order_id.strip().isdigit():
+                arguments["order_id"] = int(order_id.strip())
 
     return normalized
 
@@ -359,6 +403,222 @@ def _clarification_fallback(reason: str) -> AgentIntent:
     })
 
 
+def _is_order_preview_request(message: str) -> bool:
+    if _PREVIEW_NEGATION_PATTERN.search(message):
+        return False
+
+    return bool(_PREVIEW_ORDER_PATTERN.search(message))
+
+
+def _extract_track_order_id(message: str) -> int | None:
+    match = _TRACK_ORDER_PATTERN.search(message)
+
+    if not match:
+        return None
+
+    try:
+        order_id = int(match.group(1))
+        return order_id if order_id >= 1 else None
+    except (ValueError, OverflowError):
+        return None
+
+
+def _extract_cancel_order_id(message: str) -> int | None:
+    if _CANCEL_NEGATION_PATTERN.search(message):
+        return None
+
+    match = _CANCEL_ORDER_PATTERN.search(message)
+
+    if not match:
+        return None
+
+    try:
+        order_id = int(match.group(1))
+        return order_id if order_id >= 1 else None
+    except (ValueError, OverflowError):
+        return None
+
+
+def _extract_deterministic_search_intent(
+    message: str,
+) -> AgentIntent | None:
+    """Recognize clear restaurant searches and supported filters."""
+
+    # Menu requests with an explicit restaurant ID must not
+    # be interpreted as restaurant searches.
+    has_restaurant_id = bool(
+        re.search(r"(?i)\bR\d+\b", message)
+    )
+
+    is_menu_request = bool(
+        re.search(
+            r"(?i)\b(menu|menus|dish|dishes|food items)\b",
+            message,
+        )
+    )
+
+    if has_restaurant_id and is_menu_request:
+        return None
+
+    search_pattern = re.compile(
+        r"(?i)\b(find|search|show|suggest|recommend|"
+        r"list|discover|looking for)\b.{0,100}"
+        r"\b(restaurants?|places?)\b"
+    )
+
+    if not search_pattern.search(message):
+        return None
+
+    arguments: dict[str, Any] = {}
+
+    # Map common cuisine descriptions to supported dataset values.
+    cuisine_patterns = [
+        (r"\bsouth\s+indian\b", "South Indian"),
+        (r"\bnorth\s+indian\b", "North Indian"),
+        (r"\bchinese\b", "Chinese"),
+        (r"\bstreet\s+food\b", "Street Food"),
+        (r"\bdesserts?\b|\bsweet\s+shops?\b", "Desserts"),
+    ]
+
+    for pattern, cuisine in cuisine_patterns:
+        if re.search(pattern, message, re.IGNORECASE):
+            arguments["cuisine"] = cuisine
+            break
+
+    # Minimum rating, including decimal ratings.
+    rating_match = re.search(
+        r"(?i)(?:rated|rating(?:\s+of)?)\s*"
+        r"(?:at\s+least\s+)?(\d+(?:\.\d+)?)"
+        r"\s*(?:stars?)?\s*(?:or\s+higher|and\s+above)?",
+        message,
+    )
+
+    if rating_match:
+        arguments["min_rating"] = float(rating_match.group(1))
+
+    # Maximum price band.
+    band_match = re.search(
+        r"(?i)\bprice\s+band\s*(\d+)",
+        message,
+    )
+
+    if band_match:
+        band = int(band_match.group(1))
+
+        if 1 <= band <= 4:
+            arguments["max_price_band"] = band
+
+    elif re.search(
+        r"(?i)\bprice\s+band\s+2\s+or\s+cheaper\b",
+        message,
+    ):
+        arguments["max_price_band"] = 2
+
+    # Delivery ETA.
+    eta_match = re.search(
+        r"(?i)(?:within|under|below|in)\s+(\d+)\s*minutes?",
+        message,
+    )
+
+    if eta_match and re.search(
+        r"(?i)\b(deliver|delivery|eta)\b",
+        message,
+    ):
+        arguments["max_eta_minutes"] = int(eta_match.group(1))
+
+    return AgentIntent.model_validate({
+        "action": "SEARCH_RESTAURANTS",
+        "response": (
+            "I'll find restaurants matching your request "
+            "and saved preferences."
+        ),
+        "tool_arguments": arguments,
+        "clarification_required": False,
+    })
+
+
+def _extract_deterministic_menu_intent(
+    message: str,
+) -> AgentIntent | None:
+    """Recognize menu requests containing an explicit restaurant ID."""
+
+    restaurant_match = re.search(
+        r"(?i)\bR\d+\b",
+        message,
+    )
+
+    if not restaurant_match:
+        return None
+
+    menu_request = re.search(
+        r"(?i)\b(menu|menus|dish|dishes|food items|"
+        r"vegetarian dishes|peanut-free dishes)\b",
+        message,
+    )
+
+    if not menu_request:
+        return None
+
+    restaurant_id = restaurant_match.group(0).upper()
+
+    arguments: dict[str, Any] = {
+        "restaurant_id": restaurant_id,
+    }
+
+    # Handle price ranges such as "between 300 and 450 rupees".
+    range_match = re.search(
+        r"(?i)\bbetween\s+₹?\s*(\d+)\s*"
+        r"(?:and|to|-)\s*₹?\s*(\d+)",
+        message,
+    )
+
+    if range_match:
+        min_price = int(range_match.group(1))
+        max_price = int(range_match.group(2))
+
+        if min_price > max_price:
+            return _clarification_fallback(
+                "The minimum price cannot exceed the maximum price."
+            )
+
+        arguments["min_price"] = min_price
+        arguments["max_price"] = max_price
+
+    else:
+        # Maximum price: under, below, less than, at most,
+        # no more than, up to, etc.
+        max_match = re.search(
+            r"(?i)\b(?:under|below|less\s+than|"
+            r"no\s+more\s+than|at\s+most|up\s+to|"
+            r"maximum(?:\s+of)?)\s+₹?\s*(\d+)",
+            message,
+        )
+
+        if max_match:
+            arguments["max_price"] = int(max_match.group(1))
+
+        # Only extract a minimum if the request did not
+        # already specify a maximum.
+        if not max_match:
+            min_match = re.search(
+                r"(?i)\b(?:above|over|more\s+than|"
+                r"at\s+least|minimum(?:\s+of)?)\s+₹?\s*(\d+)",
+                message,
+            )
+
+            if min_match:
+                arguments["min_price"] = int(min_match.group(1))
+
+    return AgentIntent.model_validate({
+        "action": "GET_MENU",
+        "response": (
+            f"I'll fetch the available menu for restaurant {restaurant_id}."
+        ),
+        "tool_arguments": arguments,
+        "clarification_required": False,
+    })
+
+
 async def recognize_intent(
     current_user_message: str,
     recent_history: Sequence[Mapping[str, Any]] | None = None,
@@ -387,6 +647,79 @@ async def recognize_intent(
             "Your saved diet, allergens, city and budget remain unchanged."
         )
 
+    # Deterministic order preview recognition.
+    if _is_order_preview_request(message):
+        logger.info(
+            "Deterministic intent matched: PREVIEW_ORDER"
+        )
+
+        return AgentIntent.model_validate({
+            "action": "PREVIEW_ORDER",
+            "response": (
+                "I'll prepare your order preview and calculate the total."
+            ),
+            "tool_arguments": {},
+            "clarification_required": False,
+        })
+
+    # Deterministic menu recognition MUST precede restaurant search.
+    # Otherwise, "Show me the menu for restaurant R085" can be
+    # incorrectly classified as SEARCH_RESTAURANTS.
+    menu_intent = _extract_deterministic_menu_intent(message)
+
+    if menu_intent is not None:
+        logger.info(
+            "Deterministic intent matched: GET_MENU"
+        )
+        return menu_intent
+
+    # Deterministic restaurant search recognition.
+    search_intent = _extract_deterministic_search_intent(message)
+
+    if search_intent is not None:
+        logger.info(
+            "Deterministic intent matched: SEARCH_RESTAURANTS"
+        )
+        return search_intent
+
+    # Deterministic order cancellation recognition.
+    cancel_order_id = _extract_cancel_order_id(message)
+
+    if cancel_order_id is not None:
+        logger.info(
+            "Deterministic intent matched: CANCEL_ORDER"
+        )
+
+        return AgentIntent.model_validate({
+            "action": "CANCEL_ORDER",
+            "response": (
+                f"I'll check whether order #{cancel_order_id} "
+                "can be cancelled."
+            ),
+            "tool_arguments": {
+                "order_id": cancel_order_id,
+            },
+            "clarification_required": False,
+        })
+
+    # Deterministic order tracking recognition.
+    order_id = _extract_track_order_id(message)
+
+    if order_id is not None:
+        logger.info(
+            "Deterministic intent matched: TRACK_ORDER"
+        )
+
+        return AgentIntent.model_validate({
+            "action": "TRACK_ORDER",
+            "response": f"I'll check the status of order #{order_id}.",
+            "tool_arguments": {
+                "order_id": order_id,
+            },
+            "clarification_required": False,
+        })
+
+    # Fall back to Gemini for conversational and contextual requests.
     prompt = _recognition_prompt(
         message,
         recent_history,
@@ -428,11 +761,15 @@ async def recognize_intent(
             raise ValueError("Unsupported Gemini response")
 
         logger.info(
-             "Normalized intent payload before validation: %s",
-    json.dumps(payload, ensure_ascii=False, default=str),
-)
-        intent = AgentIntent.model_validate(payload)
+            "Normalized intent payload before validation: %s",
+            json.dumps(
+                payload,
+                ensure_ascii=False,
+                default=str,
+            ),
+        )
 
+        intent = AgentIntent.model_validate(payload)
 
         return _resolve_menu_restaurant(
             intent,

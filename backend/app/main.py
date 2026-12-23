@@ -2,6 +2,7 @@
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+from .eval_routes import router as eval_router
 from .config import get_cors_origins
 from .database import get_db, create_database
 from .models import User
@@ -17,7 +18,7 @@ app = FastAPI(
     description="AI-powered food ordering and commerce API",
     version="1.0.0"
 )
-
+app.include_router(eval_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_cors_origins(),

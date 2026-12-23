@@ -1,3 +1,5 @@
+
+import { useState } from 'react'
 import { useCart } from '../context/CartContext'
 
 function formatInr(value: number) {
@@ -12,7 +14,28 @@ export function CartPanel() {
     isOpen,
     closeCart,
     refreshCart,
+    removeCartItem,
   } = useCart()
+
+  const [removingDishId, setRemovingDishId] = useState<string | null>(null)
+  const [removeError, setRemoveError] = useState('')
+
+  async function handleRemove(dishId: string) {
+    setRemovingDishId(dishId)
+    setRemoveError('')
+
+    try {
+      await removeCartItem(dishId)
+    } catch (caught) {
+      setRemoveError(
+        caught instanceof Error
+          ? caught.message
+          : 'Could not remove this item.',
+      )
+    } finally {
+      setRemovingDishId(null)
+    }
+  }
 
   return (
     <>
@@ -24,6 +47,7 @@ export function CartPanel() {
           onClick={closeCart}
         />
       ) : null}
+
       <aside
         className={`cart-panel ${isOpen ? 'cart-panel-open' : ''}`}
         aria-label="Shopping cart"
@@ -45,7 +69,7 @@ export function CartPanel() {
           {loading ? (
             <div className="cart-state" role="status">
               <span className="cart-spinner" aria-hidden="true" />
-              Loading cart…
+              Updating cart…
             </div>
           ) : error ? (
             <div className="cart-state cart-error" role="alert">
@@ -68,26 +92,47 @@ export function CartPanel() {
                   {item.restaurant_name ? (
                     <p className="cart-restaurant">{item.restaurant_name}</p>
                   ) : null}
+
                   <div className="cart-item-main">
                     <div>
                       <strong>{item.dish_name}</strong>
                       <span>Qty {item.quantity}</span>
                     </div>
+
                     <div className="cart-item-prices">
                       <span>{formatInr(item.unit_price)} each</span>
                       <strong>{formatInr(item.subtotal)}</strong>
                     </div>
                   </div>
+
+                  <button
+                    className="cart-item-remove"
+                    type="button"
+                    disabled={loading || removingDishId !== null}
+                    onClick={() => void handleRemove(item.dish_id)}
+                  >
+                    {removingDishId === item.dish_id
+                      ? 'Removing…'
+                      : 'Remove'}
+                  </button>
                 </article>
               ))}
             </div>
           )}
+
+          {removeError ? (
+            <p className="cart-remove-error" role="alert">
+              {removeError}
+            </p>
+          ) : null}
         </div>
 
         {cart && cart.items.length > 0 && !loading && !error ? (
           <footer className="cart-footer">
             <div>
-              <span>{cart.item_count} {cart.item_count === 1 ? 'item' : 'items'}</span>
+              <span>
+                {cart.item_count} {cart.item_count === 1 ? 'item' : 'items'}
+              </span>
               <strong>{formatInr(cart.total_amount)}</strong>
             </div>
           </footer>

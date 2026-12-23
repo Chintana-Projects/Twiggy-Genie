@@ -213,6 +213,16 @@ def _validate_cart_for_checkout(user: User, db: Session):
     if not cart_rows or not snapshot:
         raise HTTPException(status_code=400, detail="Your cart is empty")
 
+    # Enforce the user's saved budget at checkout.
+    if user.budget is not None and total > user.budget:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Cart total ₹{total} exceeds your profile budget "
+                f"of ₹{user.budget}. Please remove items before checkout."
+            ),
+        )
+
     restaurant_ids = set()
 
     for row in cart_rows:
@@ -249,7 +259,6 @@ def _validate_cart_for_checkout(user: User, db: Session):
         )
 
     return cart_rows, snapshot, total
-
 
 def _order_response(order: Order):
     return {

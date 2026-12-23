@@ -4,6 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .auth import get_current_user, security
 from .models import User
+from .schemas import AgentAction
 from .session_store import (
     InMemorySessionStore,
     SessionExpiredError,
@@ -102,3 +103,41 @@ async def chat_with_agent(
         )
 
     return result
+
+class StructuredActionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    session_id: str = Field(min_length=1, max_length=200)
+    action: AgentAction
+    arguments: dict
+
+
+@router.post("/action")
+async def execute_structured_action(
+    payload: StructuredActionRequest,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    current_user: User = Depends(get_current_user),
+    orchestrator: AgentOrchestrator = Depends(get_agent_orchestrator),
+):
+    if credentials is None or not credentials.credentials:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required",
+        )
+
+    if payload.action not in {
+        AgentAction.GET_MENU,
+        AgentAction.ADD_TO_CART,
+    }:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported structured action",
+        )
+
+    return await orchestrator.process_structured_action(
+        authenticated_user_id=current_user.id,
+        jwt_token=credentials.credentials,
+        session_id=payload.session_id,
+        action=payload.action,
+        arguments=payload.arguments,
+    )

@@ -14,6 +14,10 @@ type Props = {
   action: AgentAction
   toolName: string | null
   result: unknown
+  onStructuredAction: (
+    action: 'GET_MENU' | 'ADD_TO_CART',
+    arguments_: Record<string, unknown>,
+  ) => void | Promise<void>
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -63,7 +67,12 @@ function priceBand(value: unknown): string {
   return band === null ? 'Price band unavailable' : `Price band ${band}`
 }
 
-export function AgentResultRenderer({ action, toolName, result }: Props) {
+export function AgentResultRenderer({
+  action,
+  toolName,
+  result,
+  onStructuredAction,
+}: Props) {
   const data = asRecord(result)
   if (Object.keys(data).length === 0) return null
 
@@ -90,16 +99,32 @@ export function AgentResultRenderer({ action, toolName, result }: Props) {
                     {restaurant.description ? null : null}
                   </div>
                   <div className="result-meta">
-                    {asNumber(restaurant.rating) !== null
-                      ? <span>Rating {asNumber(restaurant.rating)}</span>
-                      : null}
-                    <span>{priceBand(restaurant.price_band)}</span>
-                    <span>{asBoolean(restaurant.is_open) ? 'Open' : 'Closed/unavailable'}</span>
-                    {eta !== null ? <span>{eta} min ETA</span> : null}
-                    {asNumber(restaurant.safe_dish_count) !== null
-                      ? <span>{asNumber(restaurant.safe_dish_count)} safe dishes</span>
-                      : null}
-                  </div>
+  {asNumber(restaurant.rating) !== null
+    ? <span>Rating {asNumber(restaurant.rating)}</span>
+    : null}
+  <span>{priceBand(restaurant.price_band)}</span>
+  <span>{asBoolean(restaurant.is_open) ? 'Open' : 'Closed/unavailable'}</span>
+  {eta !== null ? <span>{eta} min ETA</span> : null}
+  {asNumber(restaurant.safe_dish_count) !== null
+    ? <span>{asNumber(restaurant.safe_dish_count)} safe dishes</span>
+    : null}
+
+  <button
+    type="button"
+    className="result-action-button"
+    disabled={
+      typeof restaurant.id !== 'string' &&
+      typeof restaurant.id !== 'number'
+    }
+    onClick={() =>
+      onStructuredAction('GET_MENU', {
+        restaurant_id: String(restaurant.id),
+      })
+    }
+  >
+    View Menu →
+  </button>
+</div>
                 </article>
               )
             })}
@@ -147,10 +172,27 @@ export function AgentResultRenderer({ action, toolName, result }: Props) {
                       : <small>No listed allergens</small>}
                   </div>
                   <div className="result-meta">
-                    <span>{formatInr(dish.price)}</span>
-                    {prep !== null ? <span>{prep} min prep</span> : null}
-                    {eta !== null ? <span>{eta} min ETA</span> : null}
-                  </div>
+  <span>{formatInr(dish.price)}</span>
+  {prep !== null ? <span>{prep} min prep</span> : null}
+  {eta !== null ? <span>{eta} min ETA</span> : null}
+
+  <button
+    type="button"
+    className="result-action-button"
+    disabled={
+      typeof dish.id !== 'string' &&
+      typeof dish.id !== 'number'
+    }
+    onClick={() =>
+      onStructuredAction('ADD_TO_CART', {
+        dish_id: String(dish.id),
+        quantity: 1,
+      })
+    }
+  >
+    + Add to Cart
+  </button>
+</div>
                 </article>
               )
             })}
