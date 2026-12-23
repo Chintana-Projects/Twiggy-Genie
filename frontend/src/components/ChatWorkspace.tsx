@@ -96,12 +96,8 @@ export function ChatWorkspace({
                 key={message.id}
               >
                 <span>
-                  {message.role === 'user'
-                    ? 'You'
-                    : message.role === 'error'
-                      ? 'Message unavailable'
-                      : 'Twiggy Genie'}
-                </span>
+  {message.role === 'user' ? 'You' : 'Twiggy Genie'}
+</span>
 
                 {message.waitingForClarification ? (
                   <span className="clarification-badge">

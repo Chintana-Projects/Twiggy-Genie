@@ -1,6 +1,8 @@
 import { HomePage } from './components/HomePage'
 import { useEffect, useRef, useState } from 'react'
 import { AppHeader } from './components/AppHeader'
+import { ProfileView } from './components/ProfileView'
+import { SettingsView } from './components/SettingsView'
 import { Sidebar } from './components/Sidebar'
 import { ChatWorkspace } from './components/ChatWorkspace'
 import { AuthScreen } from './components/AuthScreen'
@@ -377,59 +379,99 @@ const startDiscoverChat = (message?: string) => {
       ) {
         return
       }
-const highValue =
-  typeof response.tool_result === 'object'
-  && response.tool_result !== null
-  && 'requires_extra_confirmation' in response.tool_result
-  && (response.tool_result as {
-    requires_extra_confirmation?: unknown
-  }).requires_extra_confirmation === true
 
-// Show confirmation only when the order preview succeeded.
+
+const rawToolResult =
+  typeof response.tool_result === 'object' &&
+  response.tool_result !== null
+    ? response.tool_result as Record<string, unknown>
+    : null
+
+// The tool executor wraps its payload inside `result`.
+const nestedResult =
+  rawToolResult?.result
+
+const previewResult =
+  typeof nestedResult === 'object' &&
+  nestedResult !== null
+    ? nestedResult as Record<string, unknown>
+    : rawToolResult
+
+const previewToolSucceeded =
+  previewResult?.success !== false &&
+  typeof previewResult?.confirmation_id === 'string' &&
+  previewResult.confirmation_id.trim().length > 0 &&
+  typeof previewResult.total_amount === 'number' &&
+  Array.isArray(previewResult.items) &&
+  previewResult.items.length > 0
+
+const highValue =
+  previewResult?.requires_extra_confirmation === true
+
 const previewSucceeded =
-  response.success === true
-  && response.action === 'PREVIEW_ORDER'
-  && response.waiting_for_confirmation === true
+  response.success === true &&
+  response.action === 'PREVIEW_ORDER' &&
+  response.waiting_for_confirmation === true &&
+  previewToolSucceeded
 
 setPendingConfirmation(
   previewSucceeded ? { highValue } : null,
 )
 
+const actionSucceeded =
+  response.success === true &&
+  (
+    response.action !== 'PREVIEW_ORDER' ||
+    previewSucceeded
+  )
 
-      if (
-        response.success
-        && (
-          response.action === 'ADD_TO_CART'
-          || response.action === 'VIEW_CART'
-          || response.action === 'PREVIEW_ORDER'
-          || response.action === 'PLACE_ORDER'
-          || response.action === 'CANCEL_ORDER'
-        )
-      ) {
-        if (response.action === 'PLACE_ORDER') {
-          clearCart()
-        } else if (response.action === 'CANCEL_ORDER') {
-          void refreshCart()
-        } else {
-          void refreshCart()
-        }
-      }
+if (
+  actionSucceeded &&
+  (
+    response.action === 'ADD_TO_CART' ||
+    response.action === 'VIEW_CART' ||
+    response.action === 'PREVIEW_ORDER' ||
+    response.action === 'PLACE_ORDER' ||
+    response.action === 'CANCEL_ORDER'
+  )
+) {
+  if (response.action === 'PLACE_ORDER') {
+    clearCart()
+  } else {
+    void refreshCart()
+  }
+}
 
-      setMessages((current) => [
-        ...current,
-        {
-          id: crypto.randomUUID(),
-          role: response.success ? 'assistant' : 'error',
-          content: response.success
-            ? response.response
-            : response.error || 'The request could not be completed.',
-          action: response.action,
-          toolName: response.tool_name ?? undefined,
-          toolResult: response.tool_result,
-          waitingForConfirmation: response.waiting_for_confirmation,
-          waitingForClarification: response.waiting_for_clarification,
-        },
-      ])
+const previewError =
+  response.action === 'PREVIEW_ORDER' &&
+  !previewSucceeded
+    ? String(
+        previewResult?.error ||
+        rawToolResult?.error ||
+        response.error ||
+        'Your order preview could not be generated. Please check your cart and try again.'
+      )
+    : null
+
+setMessages((current) => [
+  ...current,
+  {
+    id: crypto.randomUUID(),
+    role: actionSucceeded ? 'assistant' : 'error',
+    content: actionSucceeded
+      ? response.response
+      : previewError ||
+        response.error ||
+        'The request could not be completed.',
+    action: response.action,
+    toolName: response.tool_name ?? undefined,
+    toolResult: response.tool_result,
+    waitingForConfirmation: previewSucceeded,
+    waitingForClarification: response.waiting_for_clarification,
+  },
+])
+
+
     } catch (error) {
       if (
         generation === requestGenerationRef.current
@@ -646,6 +688,16 @@ return (
                 Explore menus <span>→</span>
               </button>
             </section>
+          )}
+                    {activeView === 'profile' && (
+            <ProfileView />
+          )}
+
+          {activeView === 'settings' && (
+            <SettingsView
+              onLogout={handleLogout}
+              onOpenProfile={() => setActiveView('profile')}
+            />
           )}
         </div>
       </div>

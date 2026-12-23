@@ -14,6 +14,8 @@ class AgentAction(str, Enum):
     PLACE_ORDER = "PLACE_ORDER"
     TRACK_ORDER = "TRACK_ORDER"
     CANCEL_ORDER = "CANCEL_ORDER"
+    UPDATE_CART_ITEM = "UPDATE_CART_ITEM"
+    REMOVE_FROM_CART = "REMOVE_FROM_CART"
 
 
 class StrictModel(BaseModel):
@@ -52,6 +54,14 @@ class AddToCartArguments(StrictModel):
     dish_id: Annotated[str, Field(min_length=1, max_length=100)]
     quantity: Annotated[int, Field(ge=1, le=20)] = 1
 
+class UpdateCartItemArguments(StrictModel):
+    dish_id: Annotated[str, Field(min_length=1, max_length=100)]
+    quantity: Annotated[int, Field(ge=1, le=20)]
+
+
+class RemoveFromCartArguments(StrictModel):
+    dish_id: Annotated[str, Field(min_length=1, max_length=100)]
+
 
 class ViewCartArguments(StrictModel):
     pass
@@ -83,7 +93,9 @@ ToolArguments = (
     | PlaceOrderArguments
     | TrackOrderArguments
     | CancelOrderArguments
-    | EmptyArguments
+    | EmptyArguments   
+    | UpdateCartItemArguments
+    | RemoveFromCartArguments
 )
 
 
@@ -143,6 +155,8 @@ class AgentIntent(StrictModel):
             "PLACE_ORDER": PlaceOrderArguments,
             "TRACK_ORDER": TrackOrderArguments,
             "CANCEL_ORDER": CancelOrderArguments,
+                        "UPDATE_CART_ITEM": UpdateCartItemArguments,
+            "REMOVE_FROM_CART": RemoveFromCartArguments
         }
 
         argument_type = argument_types.get(action_value)
@@ -166,6 +180,8 @@ class AgentIntent(StrictModel):
             AgentAction.TRACK_ORDER: TrackOrderArguments,
             AgentAction.CANCEL_ORDER: CancelOrderArguments,
             AgentAction.ASK_QUESTION: EmptyArguments,
+                        AgentAction.UPDATE_CART_ITEM: UpdateCartItemArguments,
+            AgentAction.REMOVE_FROM_CART: RemoveFromCartArguments,
         }
         expected_type = expected_argument_types[self.action]
         if not isinstance(self.tool_arguments, expected_type):

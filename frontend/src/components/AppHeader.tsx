@@ -1,3 +1,4 @@
+
 import { BrandLogo } from './BrandLogo'
 
 type AppHeaderProps = {
@@ -16,10 +17,10 @@ export function AppHeader({
   onCartToggle,
 }: AppHeaderProps) {
   return (
-    <header className="topbar" aria-label="Application header">
+    <header className="topbar premium-topbar" aria-label="Application header">
       <div className="topbar-left">
         <button
-          className="menu-button"
+          className="menu-button premium-menu-button"
           type="button"
           aria-label={sidebarOpen ? 'Close navigation' : 'Open navigation'}
           aria-expanded={sidebarOpen}
@@ -29,15 +30,18 @@ export function AppHeader({
             <path d="M4 7h16M4 12h16M4 17h16" />
           </svg>
         </button>
+
         <a className="brand" href="/" aria-label="Twiggy Genie home">
           <BrandLogo size="sm" showTagline />
         </a>
       </div>
-      <div className="profile-actions">
+
+      <div className="profile-actions premium-profile-actions">
         <span className="profile-dot" aria-hidden="true" />
         <span className="profile-name">{userName}</span>
+
         <button
-          className="cart-button"
+          className="cart-button premium-cart-button"
           type="button"
           onClick={onCartToggle}
           aria-label="Open cart"
@@ -47,8 +51,9 @@ export function AppHeader({
           </svg>
           Cart
         </button>
+
         <button
-          className="logout-button"
+          className="logout-button premium-logout-button"
           type="button"
           onClick={onLogout}
           aria-label="Sign out"

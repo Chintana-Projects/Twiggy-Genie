@@ -11,6 +11,7 @@ from pydantic import Field
 from .auth import ALGORITHM, SECRET_KEY
 from .commerce import (
     AddToCartRequest,
+    UpdateCartRequest,
     PlaceOrderRequest,
     _cart_contents,
     view_cart as commerce_view_cart,
@@ -18,12 +19,14 @@ from .commerce import (
     get_menu as commerce_get_menu,
     search_restaurants as commerce_search_restaurants,
     add_to_cart as commerce_add_to_cart,
+    update_cart_item as commerce_update_cart_item,
+    remove_cart_item as commerce_remove_cart_item,
     place_order as commerce_place_order,
     track_order as commerce_track_order,
     cancel_order as commerce_cancel_order,
 )
 from .database import SessionLocal
-from .models import Confirmation, Dish, Order, Restaurant, User
+from .models import Confirmation, CartItem, Dish, Order, Restaurant, User
 
 
 class TwiggyJWTVerifier(TokenVerifier):
@@ -227,6 +230,114 @@ async def add_to_cart(
 
 
 @mcp.tool(
+    name="update_cart_item",
+    description="Set the exact quantity of an existing safe dish in the authenticated user's cart. This replaces the previous quantity; it does not add to it.",
+)
+async def update_cart_item(
+    dish_id: str,
+    quantity: Annotated[int, Field(ge=1, le=20)],
+    ctx: Context | None = None,
+) -> dict:
+    headers = ctx.headers if ctx is not None else None
+    authorization = headers.get("authorization") if headers else None
+
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise ValueError("Authentication required")
+
+    token = authorization[7:].strip()
+
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = int(payload.get("sub"))
+    except (JWTError, TypeError, ValueError):
+        raise ValueError("Invalid or expired access token")
+
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.id == user_id).first()
+        if user is None:
+            raise ValueError("Invalid or expired access token")
+
+        try:
+            print(
+    "UPDATE CART DEBUG:",
+    "user_id=", user.id,
+    "dish_id=", repr(dish_id),
+    "quantity=", quantity,
+)
+            cart_row = db.query(CartItem).filter(
+    CartItem.user_id == user.id,
+    CartItem.dish_id == dish_id,
+).first()
+            print("MATCHING CART ROW:", cart_row)
+            result = commerce_update_cart_item(
+    dish_id=dish_id,
+    request=UpdateCartRequest(quantity=quantity),
+    db=db,
+    current_user=user,
+)
+        except HTTPException as exc:
+            raise ValueError(str(exc.detail))
+
+        _, _, cart_total = _cart_contents(user, db)
+
+        return {
+            **result,
+            "cart_total": cart_total,
+            "currency": "INR",
+        }
+    finally:
+        db.close()
+
+
+@mcp.tool(
+    name="remove_from_cart",
+    description="Remove a dish from the authenticated user's cart.",
+)
+async def remove_from_cart(
+    dish_id: str,
+    ctx: Context | None = None,
+) -> dict:
+    headers = ctx.headers if ctx is not None else None
+    authorization = headers.get("authorization") if headers else None
+
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise ValueError("Authentication required")
+
+    token = authorization[7:].strip()
+
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = int(payload.get("sub"))
+    except (JWTError, TypeError, ValueError):
+        raise ValueError("Invalid or expired access token")
+
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.id == user_id).first()
+        if user is None:
+            raise ValueError("Invalid or expired access token")
+
+        try:
+            result = commerce_remove_cart_item(
+                dish_id=dish_id,
+                db=db,
+                current_user=user,
+            )
+        except HTTPException as exc:
+            raise ValueError(str(exc.detail))
+
+        _, _, cart_total = _cart_contents(user, db)
+
+        return {
+            **result,
+            "cart_total": cart_total,
+            "currency": "INR",
+        }
+    finally:
+        db.close()
+
+@mcp.tool(
     name="view_cart",
     description="View the authenticated user's current cart.",
 )
@@ -324,7 +435,14 @@ async def preview_order(
         try:
             preview = commerce_preview_order(db=db, current_user=user)
         except HTTPException as exc:
-            raise ValueError(str(exc.detail))
+            if exc.status_code in (400, 403, 404, 409, 422):
+                return {
+                    "success": False,
+                    "error": str(exc.detail),
+                    "status_code": exc.status_code,
+                    "currency": "INR",
+                }
+            raise
 
         confirmation = db.query(Confirmation).filter(
             Confirmation.id == preview["confirmation_id"],
@@ -418,7 +536,15 @@ async def place_order(
                 current_user=user,
             )
         except HTTPException as exc:
-            raise ValueError(str(exc.detail))
+            if exc.status_code == 409:
+                raise ValueError(str(exc.detail))
+            if exc.status_code == 400:
+                raise ValueError(str(exc.detail))
+            if exc.status_code == 404:
+                raise ValueError("Order confirmation not found.")
+            raise ValueError(
+                "Order placement was rejected by the backend."
+            )
 
         order = db.query(Order).filter(
             Order.id == result["order_id"],

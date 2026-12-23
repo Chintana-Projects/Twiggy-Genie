@@ -139,6 +139,68 @@ def my_profile(user: User = Depends(get_current_user)):
     }
 
 
+class ProfileUpdateRequest(BaseModel):
+    name: str | None = None
+    city: str | None = None
+    address: str | None = None
+    diet: str | None = None
+    allergens: list[str] | None = None
+    budget: int | None = Field(default=None, ge=1)
+
+
+@app.patch("/api/auth/me")
+def update_my_profile(
+    data: ProfileUpdateRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user)
+):
+    updates = data.model_dump(exclude_unset=True)
+
+    if "name" in updates:
+        if not updates["name"] or not updates["name"].strip():
+            raise HTTPException(status_code=422, detail="Name cannot be empty")
+        updates["name"] = updates["name"].strip()
+
+    if "city" in updates:
+        if not updates["city"] or not updates["city"].strip():
+            raise HTTPException(status_code=422, detail="City cannot be empty")
+        updates["city"] = updates["city"].strip()
+
+    if "address" in updates:
+        updates["address"] = updates["address"].strip()
+
+    if "diet" in updates:
+        validate_diet(updates["diet"])
+
+    if "allergens" in updates:
+        updates["allergens"] = list(dict.fromkeys(
+            item.strip().lower()
+            for item in updates["allergens"]
+            if item.strip()
+        ))
+
+    for field, value in updates.items():
+        setattr(user, field, value)
+
+    db.commit()
+    db.refresh(user)
+
+    return {
+        "message": "Profile updated successfully",
+        "profile": {
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "city": user.city,
+            "address": user.address,
+            "diet": user.diet,
+            "allergens": user.allergens,
+            "budget": user.budget
+        }
+    }
+
+
+
 
 
 from .commerce import router as commerce_router

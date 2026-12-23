@@ -7230,3 +7230,1287 @@ body {
   color: #ff8585;
   font-size: 13px;
 }
+.clarification-badge {
+  color: #ffffff !important;
+}
+
+/* =========================================
+   PROFILE & SETTINGS
+========================================= */
+
+.account-page {
+  width: 100%;
+  min-height: 100%;
+  padding: 42px clamp(20px, 6vw, 88px) 60px;
+  background: var(--cream);
+  color: var(--espresso);
+  overflow-y: auto;
+}
+
+.account-page-heading {
+  max-width: 850px;
+  margin: 0 auto 26px;
+}
+
+.account-eyebrow {
+  color: var(--orange);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.account-page-heading h1 {
+  margin: 9px 0 6px;
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.account-page-heading p,
+.account-section-heading p,
+.settings-section > div:first-child p {
+  margin: 0;
+  color: var(--warm-gray);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.account-card {
+  width: 100%;
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 30px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.account-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.account-section-heading h2,
+.settings-section h2,
+.settings-account-info h2 {
+  margin: 0 0 5px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--espresso);
+}
+
+.account-avatar {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--peach);
+  color: var(--orange);
+  font-family: 'Manrope', sans-serif;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.account-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.account-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.account-field > span {
+  color: var(--espresso);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.account-field input,
+.account-field select {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--espresso);
+  font-size: 13px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.account-field input:focus,
+.account-field select:focus {
+  outline: none;
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px rgba(32, 75, 57, 0.10);
+}
+
+.account-field input:disabled {
+  background: #f3f3ef;
+  color: var(--warm-gray);
+  cursor: not-allowed;
+}
+
+.account-field small {
+  color: var(--warm-gray);
+  font-size: 11px;
+}
+
+.account-field-full {
+  grid-column: 1 / -1;
+}
+
+.account-divider {
+  height: 1px;
+  margin: 28px 0;
+  background: var(--border);
+}
+
+.account-message {
+  margin: 20px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.account-error {
+  border: 1px solid #f0caca;
+  background: #fff3f1;
+  color: #a83232;
+}
+
+.account-success {
+  border: 1px solid #c9dfcb;
+  background: #eff8ef;
+  color: #276b35;
+}
+
+.account-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 26px;
+}
+
+.account-save-button,
+.account-secondary-button,
+.settings-logout-button {
+  min-height: 42px;
+  padding: 11px 19px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: 160ms ease;
+}
+
+.account-save-button {
+  background: var(--orange);
+  color: #fff;
+}
+
+.account-save-button:hover:not(:disabled) {
+  background: var(--tomato);
+  transform: translateY(-1px);
+}
+
+.account-save-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.settings-account-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.settings-account-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-account-info h2 {
+  margin-bottom: 3px;
+}
+
+.settings-account-info p {
+  margin: 0 0 8px;
+  color: var(--warm-gray);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.settings-account-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--success);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.settings-account-status > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #39945b;
+}
+
+.account-secondary-button {
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--espresso);
+  white-space: nowrap;
+}
+
+.account-secondary-button:hover {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.settings-section > div:first-child p {
+  max-width: 540px;
+  font-size: 13px;
+}
+
+.settings-preference-list {
+  width: 100%;
+  display: grid;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.settings-preference-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 15px 17px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.settings-preference-item:last-child {
+  border-bottom: 0;
+}
+
+.settings-preference-item > span {
+  color: var(--warm-gray);
+}
+
+.settings-preference-item strong {
+  max-width: 60%;
+  color: var(--espresso);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.settings-danger-section {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings-logout-button {
+  background: #fff0ed;
+  color: #b33d32;
+}
+
+.settings-logout-button:hover {
+  background: #ffe1dc;
+}
+
+.settings-footer {
+  max-width: 850px;
+  margin: 20px auto 0;
+  color: var(--warm-gray);
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .account-page {
+    padding: 28px 15px 40px;
+  }
+
+  .account-card {
+    padding: 20px 16px;
+    border-radius: 15px;
+  }
+
+  .account-form-grid {
+    grid-template-columns: 1fr;
+    gap: 17px;
+  }
+
+  .account-field-full {
+    grid-column: auto;
+  }
+
+  .settings-account-row {
+    flex-wrap: wrap;
+  }
+
+  .settings-account-row > .account-secondary-button {
+    width: 100%;
+  }
+
+  .settings-danger-section {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .settings-preference-item {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .settings-preference-item strong {
+    max-width: 100%;
+    text-align: left;
+  }
+
+  .account-form-actions {
+    justify-content: stretch;
+  }
+
+  .account-save-button {
+    width: 100%;
+  }
+}
+
+/* =========================================
+   TWIGGY GENIE — PREMIUM PROFILE
+========================================= */
+
+.premium-profile-page {
+  padding-top: 30px;
+  padding-bottom: 44px;
+}
+
+.premium-profile-heading {
+  max-width: 920px;
+  margin-bottom: 20px;
+}
+
+.premium-profile-heading h1 {
+  font-size: clamp(32px, 4vw, 40px);
+  letter-spacing: -0.055em;
+}
+
+.premium-profile-card {
+  max-width: 920px;
+  padding: 28px 32px;
+  border: 1px solid #e9e8df;
+  border-radius: 18px;
+  box-shadow: 0 12px 35px rgba(25, 39, 29, 0.055);
+}
+
+.premium-section-heading {
+  margin-bottom: 22px;
+}
+
+.premium-section-title {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.premium-section-title > div {
+  min-width: 0;
+}
+
+.premium-avatar {
+  width: 44px;
+  height: 44px;
+  flex-basis: 44px;
+  border-radius: 13px;
+  background: #edf0e8;
+  color: #204b39;
+  font-size: 19px;
+}
+
+.premium-section-tag {
+  color: #8a9188;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+
+.premium-preference-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  border-radius: 13px;
+  background: #f4f0e5;
+  color: #987333;
+  font-size: 22px;
+}
+
+.premium-form-grid {
+  column-gap: 24px;
+  row-gap: 18px;
+}
+
+.premium-field {
+  gap: 7px;
+}
+
+.premium-field > span {
+  font-size: 11px;
+  letter-spacing: 0.015em;
+}
+
+.premium-field input,
+.premium-field select,
+.premium-field textarea {
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid #e6e7df;
+  border-radius: 9px;
+  background: #fdfdfb;
+  color: #202923;
+  font: inherit;
+  font-size: 12px;
+}
+
+.premium-field textarea {
+  min-height: 82px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.premium-field input:focus,
+.premium-field select:focus,
+.premium-field textarea:focus {
+  border-color: #789477;
+  box-shadow: 0 0 0 3px rgba(120, 148, 119, 0.12);
+}
+
+.premium-field input:disabled {
+  background: #f0f1ec;
+  color: #777f77;
+  opacity: 1;
+}
+
+.premium-field small {
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.premium-readonly-field {
+  position: relative;
+}
+
+.premium-readonly-field input {
+  padding-right: 42px;
+}
+
+.premium-lock {
+  position: absolute;
+  top: 50%;
+  right: 13px;
+  display: flex;
+  color: #899187;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.premium-divider {
+  margin: 24px 0;
+  background: #edede6;
+}
+
+.premium-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 25px;
+  padding-top: 19px;
+  border-top: 1px solid #edede6;
+}
+
+.premium-unsaved-note {
+  color: #899187;
+  font-size: 11px;
+}
+
+.premium-form-actions {
+  gap: 10px;
+  margin: 0;
+}
+
+.premium-cancel-button {
+  min-height: 42px;
+  padding: 10px 17px;
+  border: 1px solid #e2e4dc;
+  border-radius: 9px;
+  background: #fff;
+  color: #555e55;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.premium-cancel-button:hover:not(:disabled) {
+  border-color: #9aa995;
+  background: #f7f8f4;
+}
+
+.premium-cancel-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.premium-save-button {
+  min-height: 42px;
+  padding: 10px 19px;
+  border-radius: 9px;
+  background: #d6f36a;
+  color: #17251a;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 3px 9px rgba(30, 50, 25, 0.08);
+}
+
+.premium-save-button:hover:not(:disabled) {
+  background: #c7e653;
+  color: #17251a;
+  transform: translateY(-1px);
+}
+
+.premium-save-button:disabled {
+  background: #e6e9dc;
+  color: #92988b;
+  opacity: 0.8;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.premium-profile-footer {
+  margin: 19px auto 0;
+  color: #9a9e94;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-align: center;
+}
+
+.premium-profile-footer span {
+  padding: 0 5px;
+  color: #b8a16a;
+}
+
+@media (max-width: 640px) {
+  .premium-profile-page {
+    padding: 24px 14px 35px;
+  }
+
+  .premium-profile-card {
+    padding: 21px 17px;
+  }
+
+  .premium-section-tag {
+    display: none;
+  }
+
+  .premium-form-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .premium-form-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+  }
+
+  .premium-cancel-button,
+  .premium-save-button {
+    width: 100%;
+  }
+}
+
+/* =========================================
+   PREMIUM UNIFIED HEADER
+========================================= */
+
+.premium-topbar {
+  min-height: 70px;
+  height: 70px;
+  padding: 0 5.3%;
+  background: #111311;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: none;
+}
+
+.premium-topbar .topbar-left {
+  gap: 18px;
+}
+
+.premium-topbar .brand {
+  text-decoration: none;
+}
+
+.premium-menu-button {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  background: transparent;
+  color: #f4f2e9;
+}
+
+.premium-menu-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.premium-profile-actions {
+  gap: 15px;
+}
+
+.premium-topbar .profile-name {
+  color: #e7e9df;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.premium-topbar .profile-dot {
+  background: #d6f36a;
+}
+
+.premium-cart-button {
+  min-height: 40px;
+  padding: 9px 17px;
+  border: 1px solid rgba(214, 243, 106, 0.4);
+  border-radius: 9px;
+  background: rgba(214, 243, 106, 0.07);
+  color: #d6f36a;
+}
+
+.premium-cart-button:hover {
+  background: #d6f36a;
+  color: #17251a;
+  border-color: #d6f36a;
+}
+
+.premium-logout-button {
+  min-height: 40px;
+  padding: 9px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 9px;
+  background: transparent;
+  color: #f0f0e9;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.premium-logout-button:hover {
+  border-color: #d6f36a;
+  color: #d6f36a;
+  background: rgba(214, 243, 106, 0.06);
+}
+
+/* Visually merge the secondary navigation with the top bar */
+
+.primary-navigation {
+  min-height: 56px;
+  padding: 7px 5.3%;
+  gap: 9px;
+  background: #111311;
+  border-top: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.primary-nav-item {
+  min-height: 38px;
+  padding: 8px 17px;
+  border-radius: 30px;
+  color: #d4d8ce;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.primary-nav-item:hover:not(.primary-nav-active) {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+
+.primary-nav-item.primary-nav-active {
+  background: #d6f36a;
+  color: #17251a;
+  font-weight: 800;
+}
+
+@media (max-width: 760px) {
+  .premium-topbar {
+    height: 64px;
+    min-height: 64px;
+    padding: 0 16px;
+  }
+
+  .premium-menu-button {
+    display: grid;
+    place-items: center;
+  }
+
+  .premium-topbar .topbar-left {
+    gap: 10px;
+  }
+
+  .premium-profile-actions {
+    gap: 8px;
+  }
+
+  .premium-topbar .profile-name,
+  .premium-topbar .profile-dot {
+    display: none;
+  }
+
+  .premium-cart-button {
+    min-height: 36px;
+    padding: 7px 11px;
+  }
+
+  .premium-logout-button {
+    min-height: 36px;
+    padding: 7px 10px;
+  }
+
+  .primary-navigation {
+    min-height: 49px;
+    padding: 6px 12px;
+    gap: 5px;
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+
+  .primary-nav-item {
+    flex: 0 0 auto;
+    min-height: 35px;
+    padding: 7px 12px;
+  }
+}
+
+/* =========================================
+   TWIGGY GENIE — DARK PREMIUM PROFILE THEME
+   Matches the homepage visual identity
+========================================= */
+
+.premium-profile-page {
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(45, 77, 35, 0.13),
+      transparent 48%
+    ),
+    #0d100d !important;
+  color: #f5f6ef;
+  min-height: 100%;
+  padding-top: 38px;
+  padding-bottom: 55px;
+}
+
+.premium-profile-heading {
+  max-width: 920px;
+}
+
+.premium-profile-heading h1 {
+  color: #f5f6ef;
+}
+
+.premium-profile-heading p {
+  color: #a0a69b;
+}
+
+.premium-profile-heading .account-eyebrow {
+  color: #b9e94c;
+}
+
+/* Main profile card */
+
+.premium-profile-card {
+  background: #141914 !important;
+  border: 1px solid rgba(177, 220, 91, 0.19) !important;
+  border-radius: 19px;
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.28);
+  color: #f5f6ef;
+}
+
+/* Section headings */
+
+.premium-section-heading h2 {
+  color: #f5f6ef;
+}
+
+.premium-section-heading p {
+  color: #9da69a;
+}
+
+.premium-section-tag {
+  color: #a5b18e;
+}
+
+.premium-avatar {
+  background: #202c1b;
+  color: #d6f36a;
+  border: 1px solid rgba(214, 243, 106, 0.15);
+}
+
+.premium-preference-icon {
+  background: #25291b;
+  color: #d6f36a;
+}
+
+/* Form labels */
+
+.premium-field > span {
+  color: #e6eadd;
+}
+
+/* Input fields */
+
+.premium-field input,
+.premium-field select,
+.premium-field textarea {
+  background: #1b211b;
+  border: 1px solid #343d31;
+  color: #f2f4eb;
+  border-radius: 9px;
+  color-scheme: dark;
+}
+
+.premium-field input::placeholder,
+.premium-field textarea::placeholder {
+  color: #858e80;
+}
+
+.premium-field input:focus,
+.premium-field select:focus,
+.premium-field textarea:focus {
+  background: #1e271d;
+  border-color: #a9d83f;
+  box-shadow: 0 0 0 3px rgba(169, 216, 63, 0.10);
+}
+
+.premium-field input:disabled {
+  background: #191e19;
+  border-color: #30382e;
+  color: #929c8c;
+  opacity: 1;
+}
+
+.premium-field small {
+  color: #899486;
+}
+
+.premium-lock {
+  color: #a8b29f;
+}
+
+/* Dividers */
+
+.premium-divider,
+.premium-form-footer {
+  border-color: #30382e;
+}
+
+.premium-divider {
+  background: #30382e;
+}
+
+/* Save and cancel actions */
+
+.premium-unsaved-note {
+  color: #9aa494;
+}
+
+.premium-cancel-button {
+  background: #1b211b;
+  border-color: #3b4538;
+  color: #dce3d5;
+}
+
+.premium-cancel-button:hover:not(:disabled) {
+  background: #252e22;
+  border-color: #a5d443;
+  color: #d6f36a;
+}
+
+.premium-save-button {
+  background: #d6f36a;
+  color: #172115;
+  border: 1px solid #d6f36a;
+  box-shadow: 0 4px 16px rgba(170, 215, 70, 0.12);
+}
+
+.premium-save-button:hover:not(:disabled) {
+  background: #c6e950;
+  color: #172115;
+}
+
+.premium-save-button:disabled {
+  background: #394333;
+  border-color: #394333;
+  color: #929d85;
+}
+
+/* Feedback messages */
+
+.premium-profile-card .account-error {
+  background: rgba(160, 48, 48, 0.13);
+  border-color: rgba(224, 102, 102, 0.35);
+  color: #ffaaaa;
+}
+
+.premium-profile-card .account-success {
+  background: rgba(91, 153, 76, 0.13);
+  border-color: rgba(140, 190, 105, 0.35);
+  color: #c2eea1;
+}
+
+/* Footer */
+
+.premium-profile-footer {
+  color: #778273;
+}
+
+.premium-profile-footer span {
+  color: #d6f36a;
+}
+
+/* City suggestions and select options */
+
+.premium-field select option {
+  background: #1b211b;
+  color: #f2f4eb;
+}
+
+/* Responsive layout */
+
+@media (max-width: 640px) {
+  .premium-profile-page {
+    padding: 25px 14px 38px;
+  }
+
+  .premium-profile-card {
+    padding: 21px 17px;
+  }
+}
+
+/* =========================================
+   TWIGGY GENIE — PREMIUM DARK SETTINGS
+========================================= */
+
+.premium-settings-page {
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(45, 77, 35, 0.13),
+      transparent 48%
+    ),
+    #0d100d !important;
+  color: #f5f6ef;
+  min-height: 100%;
+  padding-top: 30px;
+  padding-bottom: 50px;
+}
+
+.premium-settings-heading {
+  max-width: 920px;
+  margin-bottom: 20px;
+}
+
+.premium-settings-heading h1 {
+  color: #f5f6ef;
+}
+
+.premium-settings-heading p {
+  color: #a0a69b;
+}
+
+.premium-settings-heading .account-eyebrow {
+  color: #b9e94c;
+}
+
+.premium-settings-card {
+  max-width: 920px;
+  padding: 30px 32px;
+  background: #141914 !important;
+  border: 1px solid rgba(177, 220, 91, 0.19) !important;
+  border-radius: 19px;
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.28);
+  color: #f5f6ef;
+}
+
+.premium-settings-account {
+  gap: 17px;
+}
+
+.premium-settings-avatar {
+  background: #202c1b;
+  color: #d6f36a;
+  border: 1px solid rgba(214, 243, 106, 0.15);
+}
+
+.premium-settings-card .settings-account-info h2 {
+  color: #f5f6ef;
+  font-size: 18px;
+}
+
+.premium-settings-card .settings-account-info p {
+  color: #9da69a;
+}
+
+.premium-settings-card .settings-account-status {
+  color: #b9e94c;
+}
+
+.premium-settings-card .settings-account-status > span {
+  background: #b9e94c;
+  box-shadow: 0 0 8px rgba(185, 233, 76, 0.35);
+}
+
+.premium-settings-button {
+  min-height: 40px;
+  padding: 10px 15px;
+  border: 1px solid rgba(214, 243, 106, 0.3);
+  border-radius: 9px;
+  background: rgba(214, 243, 106, 0.06);
+  color: #d6f36a;
+  font-size: 11px;
+  font-weight: 750;
+  transition: 160ms ease;
+}
+
+.premium-settings-button:hover {
+  border-color: #d6f36a;
+  background: rgba(214, 243, 106, 0.13);
+  color: #e5ff8b;
+}
+
+.premium-settings-section {
+  gap: 19px;
+}
+
+.premium-settings-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.premium-settings-section-heading h2,
+.premium-signout-section h2 {
+  margin: 5px 0;
+  color: #f5f6ef;
+  font-family: 'Manrope', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.premium-settings-section-heading p,
+.premium-signout-section p {
+  margin: 0;
+  color: #9da69a;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.premium-settings-eyebrow {
+  color: #b9cf8a;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.premium-preference-list {
+  background: #191f19;
+  border: 1px solid #303a2e;
+  border-radius: 12px;
+}
+
+.premium-preference-item {
+  min-height: 57px;
+  padding: 15px 17px;
+  border-color: #303a2e;
+  align-items: center;
+}
+
+.premium-preference-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #a9b2a3;
+  font-size: 12px;
+}
+
+.premium-preference-label > span {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border-radius: 8px;
+  background: #263020;
+  color: #d6f36a;
+  font-size: 14px;
+}
+
+.premium-preference-item strong {
+  color: #e7eddf;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.premium-signout-section {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.premium-settings-logout {
+  min-height: 41px;
+  padding: 10px 17px;
+  border: 1px solid rgba(231, 113, 91, 0.35);
+  border-radius: 9px;
+  background: rgba(190, 66, 55, 0.09);
+  color: #ff9e8d;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.premium-settings-logout:hover {
+  background: rgba(190, 66, 55, 0.18);
+  border-color: #ed8877;
+}
+
+.premium-settings-footer {
+  color: #778273;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+
+.premium-settings-footer span {
+  color: #d6f36a;
+}
+
+/* Mobile */
+
+@media (max-width: 640px) {
+  .premium-settings-page {
+    padding: 24px 14px 38px;
+  }
+
+  .premium-settings-card {
+    padding: 21px 17px;
+  }
+
+  .premium-settings-account {
+    flex-wrap: wrap;
+  }
+
+  .premium-settings-account .premium-settings-button {
+    width: 100%;
+  }
+
+  .premium-signout-section {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .premium-settings-logout {
+    width: 100%;
+  }
+
+  .premium-preference-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .premium-preference-item strong {
+    max-width: 100%;
+    padding-left: 37px;
+    text-align: left;
+  }
+}
+
+/* =========================================
+   FIX: PROFILE & SETTINGS PAGE SCROLLING
+========================================= */
+
+/* Allow the application content to scroll */
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  overflow-y: auto;
+}
+
+/* Main dashboard content */
+.app-view-content {
+  min-height: 0 !important;
+  height: auto !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior-y: contain;
+}
+
+/* Profile and Settings pages */
+.account-page,
+.premium-profile-page,
+.premium-settings-page {
+  height: auto !important;
+  min-height: 100%;
+  overflow: visible !important;
+  padding-bottom: 70px !important;
+}
+
+/* Bring the content slightly closer to the navigation */
+.premium-profile-page,
+.premium-settings-page {
+  padding-top: 22px !important;
+}
+
+/* Keep cards fully accessible */
+.account-card,
+.premium-profile-card,
+.premium-settings-card {
+  margin-bottom: 24px;
+}

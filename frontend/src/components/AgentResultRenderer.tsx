@@ -263,9 +263,30 @@ export function AgentResultRenderer({
     )
   }
 
+  
   if (action === 'PREVIEW_ORDER') {
-    const preview = data as unknown as Partial<PreviewOrderResult>
+    const preview = data as unknown as Partial<PreviewOrderResult> & {
+  success?: boolean
+  error?: unknown
+}
     const items = asArray(preview.items)
+
+    // Display expected checkout rejections as errors, not previews.
+    const previewError =
+  (preview as { error?: unknown }).error
+  if (preview.success === false || previewError) {
+      return (
+        <div className="result-card" aria-label="Order preview unavailable">
+          <p className="result-empty">
+            {asText(
+              previewError,
+              'Your cart is empty. Add items before previewing your order.',
+            )}
+          </p>
+        </div>
+      )
+    }
+
     return (
       <div className="result-card preview-card" aria-label="Order preview">
         <div className="result-heading">
@@ -307,6 +328,7 @@ export function AgentResultRenderer({
       </div>
     )
   }
+
 
   if (action === 'PLACE_ORDER') {
     const placed = data as unknown as Partial<PlaceOrderResult>

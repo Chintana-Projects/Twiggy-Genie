@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useCallback,
@@ -13,6 +14,8 @@ import {
   getAuthenticatedProfile,
   login as loginRequest,
   signup as signupRequest,
+  updateAuthenticatedProfile,
+  type ProfileUpdateRequest,
 } from '../services/authService'
 import type {
   LoginRequest,
@@ -27,6 +30,8 @@ type AuthContextValue = {
   getAccessToken: () => string | null
   login: (request: LoginRequest) => Promise<void>
   signup: (request: SignupRequest) => Promise<void>
+  updateProfile: (request: ProfileUpdateRequest) => Promise<UserProfile>
+  refreshProfile: () => Promise<UserProfile>
   logout: () => void
   clearUnauthorizedSession: () => void
 }
@@ -75,6 +80,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const refreshProfile = useCallback(async () => {
+    const token = tokenRef.current
+    if (!token) throw new Error('Please sign in again.')
+
+    const profile = await getAuthenticatedProfile(token)
+    setUser(profile)
+    return profile
+  }, [])
+
+  const updateProfile = useCallback(async (request: ProfileUpdateRequest) => {
+    const token = tokenRef.current
+    if (!token) throw new Error('Please sign in again.')
+
+    const profile = await updateAuthenticatedProfile(token, request)
+    setUser(profile)
+    return profile
+  }, [])
+
   const value = useMemo<AuthContextValue>(() => ({
     user,
     isAuthenticated: Boolean(user),
@@ -82,9 +105,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     getAccessToken: () => tokenRef.current,
     login,
     signup,
+    updateProfile,
+    refreshProfile,
     logout: clearAuthentication,
     clearUnauthorizedSession: clearAuthentication,
-  }), [clearAuthentication, isLoading, login, signup, user])
+  }), [
+    clearAuthentication,
+    isLoading,
+    login,
+    signup,
+    updateProfile,
+    refreshProfile,
+    user,
+  ])
 
   return (
     <AuthContext.Provider value={value}>

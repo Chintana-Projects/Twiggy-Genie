@@ -23,7 +23,6 @@ _JWT_LIKE_PATTERN = re.compile(
     r"\b[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b"
 )
 
-# Explicit confirmation messages accepted after a valid preview.
 _POSITIVE_CONFIRMATION_PATTERN = re.compile(
     r"(?i)^\s*(?:"
     r"yes(?:\s*,\s*(?:please\s*)?(?:place the order|confirm the additional ₹[\d,]+ charge))?"
@@ -38,15 +37,155 @@ _HIGH_VALUE_CONFIRMATION_PATTERN = re.compile(
     r"(?i)\b(confirm|proceed|place|approve)\b.{0,40}"
     r"\b(high|2000|2,000|extra|additional)\b"
 )
+_CART_VIEW_PATTERN = re.compile(
+    r"(?i)\b(show|view|display|list|what(?:'s| is) in)\b"
+    r".*\b(cart|basket)\b"
+)
 
+_CART_MODIFICATION_PATTERN = re.compile(
+    r"(?i)\b(add|update|change|increase|decrease|remove|delete|checkout|place|cancel)\b"
+)
+
+
+def _is_cart_view_request(message: str) -> bool:
+    return bool(
+        _CART_VIEW_PATTERN.search(message)
+        and not _CART_MODIFICATION_PATTERN.search(message)
+    )
+def _extract_explicit_menu_restaurant_id(message: str) -> str | None:
+    has_menu_request = re.search(
+        r"(?i)\b(menu|dishes|available dishes|food options|get_menu)\b",
+        message,
+    )
+
+    restaurant_id = re.search(r"(?i)\bR\d+\b", message)
+
+    if has_menu_request and restaurant_id:
+        return restaurant_id.group(0).upper()
+
+    return None
 
 def _safe_text(value: str) -> str:
     if not isinstance(value, str):
         return str(value)
+
     return _JWT_LIKE_PATTERN.sub(
         "[REDACTED]",
         _CREDENTIAL_PATTERN.sub("[REDACTED]", value),
     )
+
+
+def _extract_menu_context(tool_result: Any) -> dict | None:
+    """
+    Build conversation context from a successful, filtered GET_MENU result.
+
+    Only dishes returned by the menu tool are stored. Dish IDs are validated
+    before being included, and no database lookup or ID generation occurs here.
+    """
+
+    if not isinstance(tool_result, Mapping):
+        return None
+
+    # Some tool responses wrap the actual result.
+    result = tool_result.get("result", tool_result)
+
+    if not isinstance(result, Mapping):
+        result = tool_result
+
+    restaurant = result.get("restaurant")
+
+    if not isinstance(restaurant, Mapping):
+        restaurant = {}
+
+    restaurant_id = (
+        result.get("restaurant_id")
+        or result.get("id")
+        or restaurant.get("id")
+    )
+
+    restaurant_name = (
+        result.get("restaurant_name")
+        or result.get("name")
+        or restaurant.get("name")
+    )
+
+    # Support common menu response field names.
+    dishes = (
+        result.get("dishes")
+        or result.get("menu")
+        or result.get("items")
+    )
+
+    # Some APIs nest the menu inside a restaurant/menu object.
+    if isinstance(dishes, Mapping):
+        dishes = (
+            dishes.get("dishes")
+            or dishes.get("items")
+        )
+
+    if not isinstance(dishes, list):
+        return None
+
+    if not isinstance(restaurant_id, str):
+        return None
+
+    if not re.fullmatch(
+        r"R\d+",
+        restaurant_id.strip(),
+        flags=re.IGNORECASE,
+    ):
+        return None
+
+    if not isinstance(restaurant_name, str) or not restaurant_name.strip():
+        restaurant_name = restaurant_id
+
+    safe_dishes = []
+
+    for item in dishes:
+        if not isinstance(item, Mapping):
+            continue
+
+        dish_id = (
+            item.get("id")
+            or item.get("dish_id")
+        )
+
+        dish_name = (
+            item.get("name")
+            or item.get("dish_name")
+        )
+
+        price = item.get("price")
+
+        if (
+            not isinstance(dish_id, str)
+            or not re.fullmatch(
+                r"D\d+",
+                dish_id.strip(),
+                flags=re.IGNORECASE,
+            )
+            or not isinstance(dish_name, str)
+            or not dish_name.strip()
+            or isinstance(price, bool)
+            or not isinstance(price, (int, float))
+            or price < 0
+        ):
+            continue
+
+        safe_dishes.append({
+            "id": dish_id.strip().upper(),
+            "name": dish_name.strip(),
+            "price": price,
+        })
+
+    if not safe_dishes:
+        return None
+
+    return {
+        "restaurant_id": restaurant_id.strip().upper(),
+        "restaurant_name": restaurant_name.strip(),
+        "dishes": safe_dishes,
+    }
 
 
 class AgentOrchestrator:
@@ -76,11 +215,14 @@ class AgentOrchestrator:
         session_id: str,
     ) -> asyncio.Lock:
         key = self._policy_key(authenticated_user_id, session_id)
+
         async with self._policy_locks_guard:
             lock = self._policy_locks.get(key)
+
             if lock is None:
                 lock = asyncio.Lock()
                 self._policy_locks[key] = lock
+
         return lock
 
     async def get_action_policy(
@@ -105,6 +247,7 @@ class AgentOrchestrator:
                     authenticated_user_id,
                     workflow_state=ActionState.IDLE.value,
                 )
+
                 persisted = await self.session_store.get_policy(
                     session_id,
                     authenticated_user_id,
@@ -165,7 +308,11 @@ class AgentOrchestrator:
 
             expected = self._policy_versions.get(key)
 
-            if latest and expected and latest.get("updated_at") != expected:
+            if (
+                latest
+                and expected
+                and latest.get("updated_at") != expected
+            ):
                 return
 
             await self.session_store.clear_pending_preview(
@@ -206,7 +353,11 @@ class AgentOrchestrator:
 
             expected = self._policy_versions.get(key)
 
-            if latest and expected and latest.get("updated_at") != expected:
+            if (
+                latest
+                and expected
+                and latest.get("updated_at") != expected
+            ):
                 return latest
 
             updated = await self.session_store.update_policy(
@@ -223,6 +374,7 @@ class AgentOrchestrator:
             )
 
             self._policy_versions[key] = updated.get("updated_at")
+
             return updated
 
     @staticmethod
@@ -304,7 +456,7 @@ class AgentOrchestrator:
                 "The conversation session could not be accessed safely.",
                 action,
                 success=False,
-                error="Conversation session could not be accessed safely.",
+                error="The conversation session could not be accessed safely.",
             )
 
         try:
@@ -465,7 +617,7 @@ class AgentOrchestrator:
                 "The conversation session could not be accessed safely.",
                 AgentAction.ASK_QUESTION,
                 success=False,
-                error="Conversation session could not be accessed safely.",
+                error="The conversation session could not be accessed safely.",
             )
 
         policy = await self.get_action_policy(
@@ -492,6 +644,7 @@ class AgentOrchestrator:
                 or persisted["workflow_state"] == ActionState.IDLE.value
             ):
                 policy = action_policy
+
                 await self._persist_action_policy(
                     authenticated_user_id,
                     session_id,
@@ -507,14 +660,7 @@ class AgentOrchestrator:
             )
 
         # ---------------------------------------------------------
-        # ORDER CONFIRMATION FIX
-        # ---------------------------------------------------------
-        # If the authenticated user already has an active preview
-        # and explicitly confirms it, use the confirmation ID stored
-        # in the backend policy instead of asking the LLM to provide it.
-        #
-        # This does not bypass validation. The PLACE_ORDER action
-        # still passes through tool_executor and backend guardrails.
+        # ORDER CONFIRMATION
         # ---------------------------------------------------------
 
         pending_confirmation_id = policy._preview_confirmation_id
@@ -537,32 +683,48 @@ class AgentOrchestrator:
 
         if has_owned_pending_preview and explicit_confirmation:
             confirm_high_value = bool(
-                _HIGH_VALUE_CONFIRMATION_PATTERN.search(current_message)
-            )
-
+        _HIGH_VALUE_CONFIRMATION_PATTERN.search(current_message)
+    )
             intent = AgentIntent(
-                action=AgentAction.PLACE_ORDER,
-                response=(
-                    "Your confirmation has been received. "
-                    "I'm validating your order."
-                ),
-                tool_arguments={
-                    "confirmation_id": pending_confirmation_id,
-                    "confirm_high_value": confirm_high_value,
-                },
-            )
-
+        action=AgentAction.PLACE_ORDER,
+        response=(
+            "Your confirmation has been received. "
+            "I'm validating your order."
+        ),
+        tool_arguments={
+            "confirmation_id": pending_confirmation_id,
+            "confirm_high_value": confirm_high_value,
+        },
+    )
+        elif _is_cart_view_request(current_message):
+            intent = AgentIntent(
+        action=AgentAction.VIEW_CART,
+        response="Here is your current cart.",
+        tool_arguments={},
+    )
+        elif _extract_explicit_menu_restaurant_id(current_message):
+            restaurant_id = _extract_explicit_menu_restaurant_id(
+        current_message
+    )
+            intent = AgentIntent(
+        action=AgentAction.GET_MENU,
+        response="Here is the available menu.",
+        tool_arguments={
+            "restaurant_id": restaurant_id,
+        },
+    )
         else:
             try:
                 intent = await self.intent_recognizer(
-                    current_message,
-                    recent_history=history,
-                    profile_context=(
-                        dict(profile_context)
-                        if profile_context
-                        else None
-                    ),
-                )
+            current_message,
+            recent_history=history,
+            profile_context=(
+                dict(profile_context)
+                if profile_context
+                else None
+            ),
+        )
+        
             except Exception:
                 intent = None
 
@@ -587,7 +749,6 @@ class AgentOrchestrator:
 
         explicit_preview_confirmation = False
 
-        # Preserve the existing confirmation and high-value checks.
         if intent.action == AgentAction.PLACE_ORDER:
             is_pending_preview = policy.state in {
                 ActionState.PREVIEW_PENDING,
@@ -751,6 +912,7 @@ class AgentOrchestrator:
     ) -> dict:
         history_assistant_response = response
 
+        # Preserve restaurant search context.
         if (
             success
             and action == AgentAction.SEARCH_RESTAURANTS
@@ -779,6 +941,26 @@ class AgentOrchestrator:
                             ensure_ascii=False,
                         )
                     )
+
+        # NEW: Preserve the safe, filtered menu context.
+        # The intent recognizer uses this to resolve dish names to real IDs.
+        if (
+            success
+            and action == AgentAction.GET_MENU
+            and isinstance(tool_result, Mapping)
+        ):
+            menu_context = _extract_menu_context(tool_result)
+
+            if menu_context:
+                history_assistant_response = (
+                    history_assistant_response
+                    + "\nRestaurant menu context: "
+                    + json.dumps(
+                        menu_context,
+                        ensure_ascii=False,
+                        separators=(",", ":"),
+                    )
+                )
 
         await self._add_history_safely(
             session_store=self.session_store,

@@ -125,7 +125,11 @@ class ActionPolicy:
                 reason="Read/search action allowed",
             )
 
-        if action == AgentAction.ADD_TO_CART:
+        if action in {
+    AgentAction.ADD_TO_CART,
+    AgentAction.UPDATE_CART_ITEM,
+    AgentAction.REMOVE_FROM_CART,
+}:
             self.state = ActionState.CART_MODIFIED
             return PolicyDecision(
                 allowed=True,

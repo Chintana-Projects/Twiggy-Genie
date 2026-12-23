@@ -1,6 +1,7 @@
+
 import re
 from collections.abc import Mapping
-from typing import Any, Awaitable, Callable
+from typing import Any, Callable
 
 from pydantic import BaseModel, ValidationError
 
@@ -22,8 +23,10 @@ from .schemas import (
     GetMenuArguments,
     PlaceOrderArguments,
     PreviewOrderArguments,
+    RemoveFromCartArguments,
     SearchRestaurantsArguments,
     TrackOrderArguments,
+    UpdateCartItemArguments,
     ViewCartArguments,
 )
 
@@ -37,6 +40,8 @@ ACTION_TO_TOOL = {
     AgentAction.PLACE_ORDER: "place_order",
     AgentAction.TRACK_ORDER: "track_order",
     AgentAction.CANCEL_ORDER: "cancel_order",
+    AgentAction.UPDATE_CART_ITEM: "update_cart_item",
+    AgentAction.REMOVE_FROM_CART: "remove_from_cart",
 }
 
 ARGUMENT_MODELS = {
@@ -49,13 +54,19 @@ ARGUMENT_MODELS = {
     AgentAction.TRACK_ORDER: TrackOrderArguments,
     AgentAction.CANCEL_ORDER: CancelOrderArguments,
     AgentAction.ASK_QUESTION: EmptyArguments,
+    AgentAction.UPDATE_CART_ITEM: UpdateCartItemArguments,
+    AgentAction.REMOVE_FROM_CART: RemoveFromCartArguments,
 }
 
 _CREDENTIAL_TEXT = re.compile(
     r"(?i)(bearer\s+[A-Za-z0-9._~-]+|authorization\s*:|"
     r"(api[_-]?key|jwt|password|secret)\s*[:=]\s*\S+)"
 )
-_JWT_LIKE_TEXT = re.compile(r"\b[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b")
+
+_JWT_LIKE_TEXT = re.compile(
+    r"\b[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b"
+)
+
 _CREDENTIAL_KEYS = {
     "authorization",
     "token",
@@ -70,71 +81,101 @@ _CREDENTIAL_KEYS = {
 def _safe_result(value: Any) -> Any:
     if isinstance(value, Mapping):
         safe = {}
+
         for key, item in value.items():
             key_text = str(key)
+
             if key_text.lower() in _CREDENTIAL_KEYS:
                 continue
+
             safe[key_text] = _safe_result(item)
+
         return safe
+
     if isinstance(value, list):
         return [_safe_result(item) for item in value]
+
     if isinstance(value, tuple):
         return [_safe_result(item) for item in value]
+
     if isinstance(value, str):
         return _JWT_LIKE_TEXT.sub(
             "[REDACTED]",
             _CREDENTIAL_TEXT.sub("[REDACTED]", value),
         )
+
     return value
 
 
-def _structured_result(success: bool, action: AgentAction, error: str | None = None,
-                      result: Any = None, tool_name: str | None = None) -> dict:
+def _structured_result(
+    success: bool,
+    action: AgentAction,
+    error: str | None = None,
+    result: Any = None,
+    tool_name: str | None = None,
+) -> dict:
     response = {
         "success": success,
         "action": action.value,
         "tool_name": tool_name,
     }
+
     if success:
         response["result"] = _safe_result(result)
     else:
-        response["error"] = error or "The requested action could not be completed safely."
+        response["error"] = (
+            error
+            or "The requested action could not be completed safely."
+        )
+
     return response
 
 
 def _argument_dict(intent: AgentIntent) -> dict:
     arguments = intent.tool_arguments
+
     if isinstance(arguments, BaseModel):
         return arguments.model_dump(mode="python")
+
     if isinstance(arguments, Mapping):
         return dict(arguments)
+
     return {}
 
 
 def _extract_payload(tool_result: Mapping) -> Mapping:
     structured = tool_result.get("structured_content")
+
     if isinstance(structured, Mapping):
         return structured
 
     content = tool_result.get("content")
+
     if isinstance(content, list) and content:
-        if isinstance(content[0], Mapping):
-            return content[0]
-        if isinstance(content[0], str):
-            return {"message": content[0]}
+        first = content[0]
+
+        if isinstance(first, Mapping):
+            return first
+
+        if isinstance(first, str):
+            return {"message": first}
+
     return tool_result
 
 
 def _validate_intent_arguments(intent: AgentIntent) -> dict:
     argument_model = ARGUMENT_MODELS.get(intent.action)
+
     if argument_model is None:
         raise MCPToolArgumentError("Unsupported agent action")
 
     arguments = _argument_dict(intent)
+
     try:
         validated = argument_model.model_validate(arguments)
     except ValidationError as exc:
         raise MCPToolArgumentError("Invalid action arguments") from exc
+
     return validated.model_dump(mode="python")
 
 
@@ -147,6 +188,14 @@ async def execute_validated_action(
     confirm_high_value: bool = False,
     mcp_client_factory: Callable[..., Any] = RemoteMCPClient,
 ) -> dict:
+    """
+    Validate and execute an agent action through the authenticated MCP client.
+
+    Order placement requires a backend-generated preview confirmation ID
+    and explicit user approval. High-value confirmation is independently
+    validated by the backend guardrail.
+    """
+
     if not isinstance(intent, AgentIntent):
         return _structured_result(
             False,
@@ -154,7 +203,10 @@ async def execute_validated_action(
             "A validated agent intent is required.",
         )
 
-    if isinstance(authenticated_user_id, bool) or not isinstance(authenticated_user_id, int):
+    if (
+        isinstance(authenticated_user_id, bool)
+        or not isinstance(authenticated_user_id, int)
+    ):
         return _structured_result(
             False,
             intent.action,
@@ -191,6 +243,7 @@ async def execute_validated_action(
         )
 
     tool_name = ACTION_TO_TOOL.get(intent.action)
+
     if tool_name is None:
         return _structured_result(
             False,
@@ -198,7 +251,9 @@ async def execute_validated_action(
             "Unsupported agent action.",
         )
 
+    # PLACE ORDER: require preview ID and explicit approval.
     if intent.action == AgentAction.PLACE_ORDER:
+
         if not arguments.get("confirmation_id"):
             return _structured_result(
                 False,
@@ -206,6 +261,7 @@ async def execute_validated_action(
                 "A valid backend-generated confirmation ID is required.",
                 tool_name=tool_name,
             )
+
         if not explicit_preview_confirmation:
             return _structured_result(
                 False,
@@ -216,10 +272,20 @@ async def execute_validated_action(
 
         captured_placement_result = {"value": None}
 
-        async def mcp_call(name: str, tool_arguments: Mapping[str, Any]) -> dict:
-            tool_result = await mcp.call_tool(name, dict(tool_arguments))
+        async def mcp_call(
+            name: str,
+            tool_arguments: Mapping[str, Any],
+        ) -> dict:
+            tool_result = await mcp.call_tool(
+                name,
+                dict(tool_arguments),
+            )
+
             if name == "place_order":
-                captured_placement_result["value"] = _extract_payload(tool_result)
+                captured_placement_result["value"] = (
+                    _extract_payload(tool_result)
+                )
+
             return tool_result
 
         try:
@@ -232,6 +298,7 @@ async def execute_validated_action(
                     mcp_call=mcp_call,
                     preview_confirmed_user_id=authenticated_user_id,
                 )
+
         except MCPAuthenticationError:
             return _structured_result(
                 False,
@@ -239,6 +306,7 @@ async def execute_validated_action(
                 "Authentication failed.",
                 tool_name=tool_name,
             )
+
         except MCPConnectionError:
             return _structured_result(
                 False,
@@ -246,6 +314,7 @@ async def execute_validated_action(
                 "The MCP server is unavailable.",
                 tool_name=tool_name,
             )
+
         except MCPToolExecutionError:
             return _structured_result(
                 False,
@@ -253,6 +322,7 @@ async def execute_validated_action(
                 "The backend rejected or could not complete the order.",
                 tool_name=tool_name,
             )
+
         except (MCPClientError, MCPToolArgumentError):
             return _structured_result(
                 False,
@@ -260,6 +330,7 @@ async def execute_validated_action(
                 "The order could not be safely validated.",
                 tool_name=tool_name,
             )
+
         except Exception:
             return _structured_result(
                 False,
@@ -275,6 +346,7 @@ async def execute_validated_action(
                 confirmation.reason,
                 tool_name=tool_name,
             )
+
         return _structured_result(
             True,
             intent.action,
@@ -285,7 +357,9 @@ async def execute_validated_action(
             tool_name=tool_name,
         )
 
+    # Validate all other actions against the policy.
     policy_decision = policy.evaluate_action(intent)
+
     if not policy_decision.allowed:
         return _structured_result(
             False,
@@ -296,23 +370,55 @@ async def execute_validated_action(
 
     try:
         async with mcp_client_factory(jwt_token) as mcp:
-            tool_result = await mcp.call_tool(tool_name, arguments)
+            tool_result = await mcp.call_tool(
+                tool_name,
+                arguments,
+            )
 
+            # PREVIEW ORDER: validate backend response before recording it.
             if intent.action == AgentAction.PREVIEW_ORDER:
                 payload = _extract_payload(tool_result)
+
+                # Empty cart and expected checkout rejections are failures.
+                if (
+                    payload.get("success") is False
+                    or payload.get("error")
+                ):
+                    return _structured_result(
+                        False,
+                        intent.action,
+                        str(
+                            payload.get(
+                                "error",
+                                "Your cart is empty. Add items before previewing your order.",
+                            )
+                        ),
+                        tool_name=tool_name,
+                    )
+
                 confirmation_id = payload.get("confirmation_id")
                 total_amount = payload.get("total_amount")
+
+                # Only accept a preview containing a valid confirmation ID
+                # and a valid integer total.
                 if (
-                    isinstance(confirmation_id, str)
-                    and confirmation_id.strip()
-                    and isinstance(total_amount, int)
-                    and not isinstance(total_amount, bool)
+                    not isinstance(confirmation_id, str)
+                    or not confirmation_id.strip()
+                    or isinstance(total_amount, bool)
+                    or not isinstance(total_amount, int)
                 ):
-                    policy.record_preview(
-                        confirmation_id=confirmation_id,
-                        total_amount=total_amount,
-                        confirmed_user_id=authenticated_user_id,
+                    return _structured_result(
+                        False,
+                        intent.action,
+                        "The backend did not return a valid order preview. Please check your cart and try again.",
+                        tool_name=tool_name,
                     )
+
+                policy.record_preview(
+                    confirmation_id=confirmation_id,
+                    total_amount=total_amount,
+                    confirmed_user_id=authenticated_user_id,
+                )
 
             return _structured_result(
                 True,
@@ -320,6 +426,7 @@ async def execute_validated_action(
                 result=_extract_payload(tool_result),
                 tool_name=tool_name,
             )
+
     except MCPAuthenticationError:
         return _structured_result(
             False,
@@ -327,6 +434,7 @@ async def execute_validated_action(
             "Authentication failed.",
             tool_name=tool_name,
         )
+
     except MCPConnectionError:
         return _structured_result(
             False,
@@ -334,6 +442,7 @@ async def execute_validated_action(
             "The MCP server is unavailable.",
             tool_name=tool_name,
         )
+
     except MCPToolExecutionError:
         return _structured_result(
             False,
@@ -341,6 +450,7 @@ async def execute_validated_action(
             "The MCP tool could not complete the request.",
             tool_name=tool_name,
         )
+
     except MCPToolArgumentError:
         return _structured_result(
             False,
@@ -348,6 +458,7 @@ async def execute_validated_action(
             "Invalid action arguments.",
             tool_name=tool_name,
         )
+
     except Exception:
         return _structured_result(
             False,

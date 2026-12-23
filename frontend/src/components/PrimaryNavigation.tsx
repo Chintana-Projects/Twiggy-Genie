@@ -1,4 +1,11 @@
-export type AppView = 'home' | 'discover' | 'menu' | 'assistant'
+
+export type AppView =
+  | 'home'
+  | 'discover'
+  | 'menu'
+  | 'assistant'
+  | 'profile'
+  | 'settings'
 
 type PrimaryNavigationProps = {
   activeView: AppView
@@ -10,26 +17,12 @@ const navigationItems: {
   label: string
   icon: string
 }[] = [
-  {
-    id: 'home',
-    label: 'Home',
-    icon: '⌂',
-  },
-  {
-    id: 'discover',
-    label: 'Discover',
-    icon: '◉',
-  },
-  {
-    id: 'menu',
-    label: 'Menu',
-    icon: '▤',
-  },
-  {
-    id: 'assistant',
-    label: 'AI Assistant',
-    icon: '✧',
-  },
+  { id: 'home', label: 'Home', icon: '⌂' },
+  { id: 'discover', label: 'Discover', icon: '◉' },
+  { id: 'menu', label: 'Menu', icon: '▤' },
+  { id: 'assistant', label: 'AI Assistant', icon: '✧' },
+  { id: 'profile', label: 'Profile', icon: '♙' },
+  { id: 'settings', label: 'Settings', icon: '⚙' },
 ]
 
 export function PrimaryNavigation({
@@ -51,9 +44,7 @@ export function PrimaryNavigation({
           <span className="primary-nav-icon" aria-hidden="true">
             {item.icon}
           </span>
-          <span className="primary-nav-label">
-            {item.label}
-          </span>
+          <span className="primary-nav-label">{item.label}</span>
         </button>
       ))}
     </nav>

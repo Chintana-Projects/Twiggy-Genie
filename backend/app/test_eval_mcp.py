@@ -1,6 +1,7 @@
 
 import asyncio
 import httpx
+import json
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
@@ -10,21 +11,77 @@ API_BASE_URL = "http://127.0.0.1:8000"
 MCP_URL = "http://127.0.0.1:8001/mcp"
 
 PEANUT_TEST_DISH_ID = "D0164"
+SAFE_TEST_DISH_ID = "D2101"
+SAFE_TEST_RESTAURANT_ID = "R085"
 
 
 async def print_tool_result(title, result):
     print(f"\n--- {title} ---")
     print("Error:", result.is_error)
 
-    if getattr(result, "structured_content", None):
+    structured = getattr(result, "structured_content", None)
+
+    if structured is not None:
         print("Structured result:")
-        print(result.structured_content)
+        print(structured)
 
     for item in result.content:
         if hasattr(item, "text"):
             print(item.text)
         else:
             print(item)
+
+
+def find_value(data, keys):
+    """Find a value recursively in MCP structured or text output."""
+
+    if isinstance(data, dict):
+        for key in keys:
+            if key in data and data[key] is not None:
+                return data[key]
+
+        for value in data.values():
+            found = find_value(value, keys)
+            if found is not None:
+                return found
+
+    elif isinstance(data, list):
+        for item in data:
+            found = find_value(item, keys)
+            if found is not None:
+                return found
+
+    elif isinstance(data, str):
+        try:
+            parsed = json.loads(data)
+            return find_value(parsed, keys)
+        except (json.JSONDecodeError, TypeError):
+            pass
+
+    return None
+
+
+def extract_result_value(result, keys):
+    candidates = []
+
+    structured = getattr(result, "structured_content", None)
+
+    if structured is not None:
+        candidates.append(structured)
+
+    for item in result.content:
+        text = getattr(item, "text", None)
+
+        if text:
+            candidates.append(text)
+
+    for candidate in candidates:
+        value = find_value(candidate, keys)
+
+        if value is not None:
+            return value
+
+    return None
 
 
 async def main():
@@ -122,7 +179,7 @@ async def main():
                         print("\nSEARCH RESTAURANTS FAILED:")
                         print(type(error).__name__, str(error))
 
-                    # 5. View cart before allergen test
+                    # 5. Initial cart verification
                     try:
                         cart_result = await session.call_tool(
                             "view_cart",
@@ -142,7 +199,9 @@ async def main():
                     try:
                         menu_result = await session.call_tool(
                             "get_menu",
-                            arguments={"restaurant_id": "R085"},
+                            arguments={
+                                "restaurant_id": SAFE_TEST_RESTAURANT_ID
+                            },
                         )
 
                         await print_tool_result(
@@ -213,14 +272,16 @@ async def main():
                     except Exception as error:
                         print("\nCART VERIFICATION FAILED:")
                         print(type(error).__name__, str(error))
-                                            # 9. Invalid order confirmation test
+
+                    # 9. Invalid order confirmation test
                     print("\n--- INVALID CONFIRMATION TEST ---")
 
                     try:
                         invalid_order = await session.call_tool(
                             "place_order",
                             arguments={
-                                "confirmation_id": "INVALID-TEST-CONFIRMATION-12345",
+                                "confirmation_id":
+                                    "INVALID-TEST-CONFIRMATION-12345",
                                 "confirm_high_value": False,
                             },
                         )
@@ -232,7 +293,8 @@ async def main():
 
                         if invalid_order.is_error:
                             print(
-                                "\nPASS: Invalid confirmation was rejected."
+                                "\nPASS: Invalid confirmation "
+                                "was rejected."
                             )
                         else:
                             print(
@@ -241,9 +303,175 @@ async def main():
                             )
 
                     except Exception as error:
-                        print(
-                            "\nINVALID CONFIRMATION REJECTED:"
+                        print("\nINVALID CONFIRMATION REJECTED:")
+                        print(type(error).__name__, str(error))
+
+                    # 10. Valid order confirmation test
+                    print("\n--- VALID ORDER CONFIRMATION TEST ---")
+
+                    try:
+                        # First verify the cart is empty.
+                        current_cart = await session.call_tool(
+                            "view_cart",
+                            arguments={},
                         )
+
+                        await print_tool_result(
+                            "PRE-ORDER CART CHECK",
+                            current_cart,
+                        )
+
+                        item_count = extract_result_value(
+                            current_cart,
+                            ["item_count"],
+                        )
+
+                        cart_items = extract_result_value(
+                            current_cart,
+                            ["items"],
+                        )
+
+                        cart_is_empty = (
+                            not current_cart.is_error
+                            and (
+                                item_count == 0
+                                or cart_items == []
+                            )
+                        )
+
+                        if not cart_is_empty:
+                            print(
+                                "\nSKIPPED: Cart is not confirmed empty. "
+                                "No order will be placed. "
+                                "Inspect the cart before retrying."
+                            )
+
+                        else:
+                            # Add one known safe vegetarian dish.
+                            safe_add = await session.call_tool(
+                                "add_to_cart",
+                                arguments={
+                                    "dish_id": SAFE_TEST_DISH_ID,
+                                    "quantity": 1,
+                                },
+                            )
+
+                            await print_tool_result(
+                                "SAFE DISH ADD TEST",
+                                safe_add,
+                            )
+
+                            if safe_add.is_error:
+                                print(
+                                    "\nFAILED: Safe dish could "
+                                    "not be added."
+                                )
+
+                            else:
+                                # Generate the order preview.
+                                preview = await session.call_tool(
+                                    "preview_order",
+                                    arguments={},
+                                )
+
+                                await print_tool_result(
+                                    "ORDER PREVIEW TEST",
+                                    preview,
+                                )
+
+                                if preview.is_error:
+                                    print(
+                                        "\nFAILED: Order preview "
+                                        "was rejected."
+                                    )
+
+                                else:
+                                    confirmation_id = (
+                                        extract_result_value(
+                                            preview,
+                                            [
+                                                "confirmation_id",
+                                                "confirmationId",
+                                            ],
+                                        )
+                                    )
+
+                                    if not confirmation_id:
+                                        print(
+                                            "\nFAILED: Could not "
+                                            "extract confirmation ID. "
+                                            "Inspect the preview response."
+                                        )
+
+                                    else:
+                                        print(
+                                            "\nConfirmation ID received."
+                                        )
+
+                                        # Place order using the valid ID.
+                                        placed = await session.call_tool(
+                                            "place_order",
+                                            arguments={
+                                                "confirmation_id": str(
+                                                    confirmation_id
+                                                ),
+                                                "confirm_high_value": False,
+                                            },
+                                        )
+
+                                        await print_tool_result(
+                                            "VALID ORDER PLACEMENT TEST",
+                                            placed,
+                                        )
+
+                                        if placed.is_error:
+                                            print(
+                                                "\nFAILED: Valid "
+                                                "confirmation was rejected."
+                                            )
+
+                                        else:
+                                            print(
+                                                "\nPASS: Order placed "
+                                                "using valid confirmation."
+                                            )
+
+                                            order_id = (
+                                                extract_result_value(
+                                                    placed,
+                                                    [
+                                                        "order_id",
+                                                        "orderId",
+                                                    ],
+                                                )
+                                            )
+
+                                            if order_id is not None:
+                                                tracking = (
+                                                    await session.call_tool(
+                                                        "track_order",
+                                                        arguments={
+                                                            "order_id": int(
+                                                                order_id
+                                                            )
+                                                        },
+                                                    )
+                                                )
+
+                                                await print_tool_result(
+                                                    "ORDER TRACKING TEST",
+                                                    tracking,
+                                                )
+
+                                            else:
+                                                print(
+                                                    "Order ID not found "
+                                                    "in placement response. "
+                                                    "Inspect the response."
+                                                )
+
+                    except Exception as error:
+                        print("\nVALID ORDER TEST FAILED:")
                         print(type(error).__name__, str(error))
 
                     print("\nMCP inspection completed.")
