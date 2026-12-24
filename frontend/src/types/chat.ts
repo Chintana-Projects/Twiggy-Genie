@@ -1,3 +1,11 @@
+
+export type ToolTraceItem = {
+  id: string
+  toolName: string
+  status: 'running' | 'completed' | 'failed'
+  error?: string
+}
+
 export type ChatMessage = {
   id: string
   role: 'user' | 'assistant' | 'error'
@@ -5,6 +13,7 @@ export type ChatMessage = {
   action?: AgentAction
   toolName?: string
   toolResult?: MCPToolResult | null
+  toolTrace?: ToolTraceItem[]
   waitingForConfirmation?: boolean
   waitingForClarification?: boolean
 }

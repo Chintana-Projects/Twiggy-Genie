@@ -8514,3 +8514,635 @@ body {
 .premium-settings-card {
   margin-bottom: 24px;
 }
+
+/* =========================================================
+   TWIGGY GENIE — CHAT, MCP TRACE & ORDER CARD UI FIXES
+   ========================================================= */
+
+/* ---------- MCP tool trace container ---------- */
+
+.mcp-trace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  margin: 14px 0 18px;
+}
+
+.mcp-trace {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid rgba(190, 230, 90, 0.22);
+  border-radius: 15px;
+  background: rgba(190, 230, 90, 0.045);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.mcp-trace summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 48px;
+  padding: 11px 15px;
+  cursor: pointer;
+  list-style: none;
+  box-sizing: border-box;
+}
+
+.mcp-trace summary::-webkit-details-marker {
+  display: none;
+}
+
+.mcp-trace summary::marker {
+  content: "";
+}
+
+.mcp-trace-indicator {
+  display: inline-flex;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 800;
+  background: rgba(190, 230, 90, 0.13);
+  color: #c7f36b;
+}
+
+.mcp-trace-title {
+  flex: 1 1 180px;
+  min-width: 0;
+  color: #e8eadf;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.mcp-trace-status {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: #c7f36b;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.mcp-trace-details {
+  padding: 12px 16px 15px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  color: #b9beb1;
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.mcp-trace-details p {
+  margin: 5px 0;
+}
+
+.mcp-trace-details strong {
+  color: #e8eadf;
+}
+
+.mcp-trace-running {
+  border-color: rgba(190, 230, 90, 0.5);
+}
+
+.mcp-trace-success {
+  border-color: rgba(190, 230, 90, 0.25);
+}
+
+.mcp-trace-error {
+  border-color: rgba(255, 100, 100, 0.4);
+  background: rgba(255, 80, 80, 0.045);
+}
+
+.mcp-trace-error .mcp-trace-status,
+.mcp-trace-error-message {
+  color: #ff9292;
+}
+
+/* ---------- Result cards ---------- */
+
+.result-card {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  box-sizing: border-box;
+  overflow: visible;
+  margin: 14px 0;
+  padding: 20px;
+  border-radius: 17px;
+}
+
+.result-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+  margin-bottom: 15px;
+}
+
+.result-heading > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.result-heading > strong {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.result-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 13px;
+}
+
+.result-row > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.result-row strong,
+.result-row span,
+.result-row small {
+  overflow-wrap: anywhere;
+}
+
+.result-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.result-action-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* ---------- Order detail grid ---------- */
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  width: 100%;
+  min-width: 0;
+  margin: 16px 0;
+}
+
+.detail-grid > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 15px;
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+
+.detail-grid dt {
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0.7;
+}
+
+.detail-grid dd {
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.detail-grid dd,
+.preview-address {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Delivery address should use the available width. */
+.detail-grid > div:has(dt:first-child) {
+  min-width: 0;
+}
+
+/* ---------- Chat scrolling and message sizing ---------- */
+
+.message-list {
+  min-height: 0;
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+  padding-bottom: 28px;
+}
+
+.message-list > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.message-list .result-card,
+.message-list .mcp-trace-list {
+  flex-shrink: 0;
+}
+
+/* Keep long assistant messages and cards inside the chat width. */
+.message-list p,
+.message-list article,
+.message-list .result-card {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Mobile responsiveness ---------- */
+
+@media (max-width: 640px) {
+  .mcp-trace summary {
+    gap: 8px;
+    padding: 10px 11px;
+  }
+
+  .mcp-trace-title {
+    flex-basis: 130px;
+    font-size: 12px;
+  }
+
+  .mcp-trace-status {
+    font-size: 10px;
+  }
+
+  .result-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .detail-grid > div {
+    padding: 13px;
+  }
+
+  .result-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .result-meta {
+    justify-content: flex-start;
+  }
+
+  .result-action-button {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 380px) {
+  .mcp-trace summary {
+    align-items: flex-start;
+  }
+
+  .mcp-trace-status {
+    margin-left: 34px;
+  }
+
+  .result-heading {
+    align-items: flex-start;
+  }
+}
+/* =========================================
+   TWIGGY GENIE — CHAT RESULTS UI POLISH
+   ========================================= */
+
+.result-card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 16px 0;
+  padding: 20px;
+  border: 1px solid rgba(190, 220, 90, 0.16);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #171c17, #121612);
+  overflow: hidden;
+}
+
+.result-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #e8ebdf;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.result-heading strong {
+  color: #d4f36a;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.result-row > div:first-child {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.result-row > div:first-child strong {
+  color: #f0f2e9;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.result-row > div:first-child span,
+.result-row > div:first-child small {
+  color: #a5ad9e;
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.result-meta {
+  display: flex;
+  flex: 0 1 240px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: #c4cbb9;
+  font-size: 12px;
+  text-align: right;
+}
+
+.result-meta > span {
+  padding: 5px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.result-action-button {
+  padding: 8px 12px;
+  border: 1px solid rgba(203, 239, 92, 0.35);
+  border-radius: 9px;
+  background: rgba(203, 239, 92, 0.09);
+  color: #d4f36a;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.result-action-button:hover:not(:disabled) {
+  background: rgba(203, 239, 92, 0.17);
+  border-color: rgba(203, 239, 92, 0.65);
+}
+
+.result-action-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.preview-address {
+  margin: 12px 0;
+  color: #aeb6a5;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.preview-restaurant {
+  color: #d4f36a;
+  font-weight: 650;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.detail-grid > div {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.detail-grid dt {
+  margin-bottom: 8px;
+  color: #929c8c;
+  font-size: 11px;
+}
+
+.detail-grid dd {
+  margin: 0;
+  color: #edf0e7;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.placed-items {
+  margin-top: 14px;
+}
+
+.status-sequence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.status-sequence span {
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 8px;
+  color: #9ca595;
+  font-size: 11px;
+}
+
+.status-sequence .status-current {
+  border-color: rgba(203, 239, 92, 0.45);
+  background: rgba(203, 239, 92, 0.1);
+  color: #d4f36a;
+}
+
+.result-empty {
+  color: #aeb6a5;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.high-value-note {
+  padding: 12px;
+  border: 1px solid rgba(245, 183, 70, 0.25);
+  border-radius: 10px;
+  background: rgba(245, 183, 70, 0.07);
+  color: #f2c879;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Multiple MCP tool calls */
+.mcp-trace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin: 12px 0;
+}
+
+.mcp-trace {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  overflow: hidden;
+}
+
+.mcp-trace-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 11px 13px;
+  cursor: pointer;
+}
+
+.mcp-trace-name {
+  flex: 1;
+  min-width: 100px;
+  overflow-wrap: anywhere;
+}
+
+.mcp-trace-status {
+  flex-shrink: 0;
+}
+
+.mcp-trace-details {
+  padding: 12px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  color: #aeb6a5;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.mcp-trace-running {
+  border-color: rgba(203, 239, 92, 0.35);
+}
+
+.mcp-trace-success {
+  border-color: rgba(203, 239, 92, 0.2);
+}
+
+.mcp-trace-error {
+  border-color: rgba(245, 100, 100, 0.3);
+}
+
+/* Small screens */
+@media (max-width: 640px) {
+  .result-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .result-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .result-meta {
+    justify-content: flex-start;
+    flex: 1 1 auto;
+    text-align: left;
+  }
+
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Chat auto-scroll */
+.message-list {
+  scroll-behavior: smooth;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-bottom: 24px;
+}
+
+.message-list > :last-child {
+  scroll-margin-bottom: 24px;
+}

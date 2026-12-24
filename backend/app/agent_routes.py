@@ -1,4 +1,8 @@
+import asyncio
+import json
+
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -103,6 +107,112 @@ async def chat_with_agent(
         )
 
     return result
+@router.post("/chat/stream")
+async def chat_with_agent_stream(
+    request: AgentChatRequest,
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
+    current_user: User = Depends(get_current_user),
+    store: InMemorySessionStore = Depends(get_session_store),
+    agent: AgentOrchestrator = Depends(get_agent_orchestrator),
+):
+    if credentials is None or not credentials.credentials:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required",
+        )
+
+    jwt_token = credentials.credentials
+
+    if not request.message.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="Message must not be empty",
+        )
+
+    try:
+        await store.get_session(request.session_id, current_user.id)
+    except (
+        SessionUnauthorizedError,
+        SessionExpiredError,
+        SessionNotFoundError,
+    ):
+        raise HTTPException(status_code=404, detail="Session not found")
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Session could not be validated",
+        )
+
+    profile_context = {
+        "city": current_user.city,
+        "diet": current_user.diet,
+        "allergens": list(current_user.allergens or []),
+        "budget": current_user.budget,
+    }
+
+    event_queue: asyncio.Queue = asyncio.Queue()
+
+    async def on_tool_event(event: dict):
+        await event_queue.put(("tool", event))
+
+    async def run_agent():
+        try:
+            result = await agent.process_message(
+                authenticated_user_id=current_user.id,
+                jwt_token=jwt_token,
+                session_id=request.session_id,
+                current_message=request.message.strip(),
+                profile_context=profile_context,
+                on_tool_event=on_tool_event,
+            )
+
+            await event_queue.put(("final", result))
+
+        except Exception:
+            await event_queue.put((
+                "error",
+                {
+                    "message": "Agent request could not be completed safely."
+                },
+            ))
+
+        finally:
+            await event_queue.put(None)
+
+    async def event_stream():
+        task = asyncio.create_task(run_agent())
+
+        try:
+            while True:
+                item = await event_queue.get()
+
+                if item is None:
+                    break
+
+                event_name, payload = item
+
+                yield (
+                    f"event: {event_name}\n"
+                    f"data: {json.dumps(payload, ensure_ascii=False, default=str)}\n\n"
+                )
+
+        finally:
+            if not task.done():
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )
 
 class StructuredActionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")

@@ -11,7 +11,7 @@ import { useAuth } from './context/AuthContext'
 import type { ChatMessage } from './types/chat'
 import {
   createAgentSession,
-  sendAgentMessage,
+  sendAgentMessageStream,
   sendStructuredAgentAction,
 } from './services/agentService'
 import { ApiError } from './services/apiClient'
@@ -331,6 +331,7 @@ const startDiscoverChat = (message?: string) => {
     const generation = requestGenerationRef.current
     const submitUserId = user?.id
     let activeSessionId: string | null = null
+    let assistantMessageId: string | null = null
 
     try {
       if (!submitUserId) {
@@ -346,9 +347,10 @@ const startDiscoverChat = (message?: string) => {
 
       try {
         activeSessionId = await ensureSession(token)
+
         if (
-          generation !== requestGenerationRef.current
-          || activeUserIdRef.current !== submitUserId
+          generation !== requestGenerationRef.current ||
+          activeUserIdRef.current !== submitUserId
         ) return
 
         setSessionId(activeSessionId)
@@ -364,134 +366,226 @@ const startDiscoverChat = (message?: string) => {
         return
       }
 
+      assistantMessageId = crypto.randomUUID()
+
       setMessages((current) => [
         ...current,
-        { id: crypto.randomUUID(), role: 'user', content: trimmed },
+        {
+          id: crypto.randomUUID(),
+          role: 'user',
+          content: trimmed,
+        },
+        {
+          id: assistantMessageId!,
+          role: 'assistant',
+          content: 'Connecting to Twiggy Genie...',
+          toolTrace: [],
+        },
       ])
+
       setSessionError('')
 
-      const response = await sendAgentMessage(token, activeSessionId, trimmed)
+      const response = await sendAgentMessageStream(
+        token,
+        activeSessionId,
+        trimmed,
+        (event) => {
+          if (
+            generation !== requestGenerationRef.current ||
+            activeUserIdRef.current !== submitUserId ||
+            activeRequestSessionRef.current !== activeSessionId ||
+            !assistantMessageId
+          ) return
+
+          setMessages((current) =>
+            current.map((message) => {
+              if (message.id !== assistantMessageId) return message
+
+              const trace = [...(message.toolTrace ?? [])]
+
+              if (event.type === 'tool_start') {
+                trace.push({
+                  id: crypto.randomUUID(),
+                  toolName: event.tool_name,
+                  status: 'running',
+                })
+              } else {
+                let runningIndex = -1
+
+                for (let i = trace.length - 1; i >= 0; i--) {
+                  if (
+                    trace[i].toolName === event.tool_name &&
+                    trace[i].status === 'running'
+                  ) {
+                    runningIndex = i
+                    break
+                  }
+                }
+
+                if (runningIndex >= 0) {
+                  trace[runningIndex] = {
+                    ...trace[runningIndex],
+                    status:
+                      event.success === false ? 'failed' : 'completed',
+                    ...(event.error ? { error: event.error } : {}),
+                  }
+                } else {
+                  trace.push({
+                    id: crypto.randomUUID(),
+                    toolName: event.tool_name,
+                    status:
+                      event.success === false ? 'failed' : 'completed',
+                    ...(event.error ? { error: event.error } : {}),
+                  })
+                }
+              }
+
+              return {
+                ...message,
+                content:
+                  event.type === 'tool_start'
+                    ? `Using ${event.tool_name.replace(/_/g, ' ')}...`
+                    : 'Processing your request...',
+                toolTrace: trace,
+              }
+            }),
+          )
+        },
+      )
 
       if (
-        generation !== requestGenerationRef.current
-        || activeUserIdRef.current !== submitUserId
-        || activeRequestSessionRef.current !== activeSessionId
+        generation !== requestGenerationRef.current ||
+        activeUserIdRef.current !== submitUserId ||
+        activeRequestSessionRef.current !== activeSessionId
+      ) return
+
+      const rawToolResult =
+        typeof response.tool_result === 'object' &&
+        response.tool_result !== null
+          ? response.tool_result as Record<string, unknown>
+          : null
+
+      const nestedResult = rawToolResult?.result
+
+      const previewResult =
+        typeof nestedResult === 'object' && nestedResult !== null
+          ? nestedResult as Record<string, unknown>
+          : rawToolResult
+
+      const previewToolSucceeded =
+        previewResult?.success !== false &&
+        typeof previewResult?.confirmation_id === 'string' &&
+        previewResult.confirmation_id.trim().length > 0 &&
+        typeof previewResult.total_amount === 'number' &&
+        Array.isArray(previewResult.items) &&
+        previewResult.items.length > 0
+
+      const highValue =
+        previewResult?.requires_extra_confirmation === true
+
+      const previewSucceeded =
+        response.success === true &&
+        response.action === 'PREVIEW_ORDER' &&
+        response.waiting_for_confirmation === true &&
+        previewToolSucceeded
+
+      setPendingConfirmation(
+        previewSucceeded ? { highValue } : null,
+      )
+
+      const actionSucceeded =
+        response.success === true &&
+        (
+          response.action !== 'PREVIEW_ORDER' ||
+          previewSucceeded
+        )
+
+      if (
+        actionSucceeded &&
+        (
+          response.action === 'ADD_TO_CART' ||
+          response.action === 'VIEW_CART' ||
+          response.action === 'PREVIEW_ORDER' ||
+          response.action === 'PLACE_ORDER' ||
+          response.action === 'CANCEL_ORDER'
+        )
       ) {
-        return
+        if (response.action === 'PLACE_ORDER') {
+          clearCart()
+        } else {
+          void refreshCart()
+        }
       }
 
+      const previewError =
+        response.action === 'PREVIEW_ORDER' && !previewSucceeded
+          ? String(
+              previewResult?.error ||
+              rawToolResult?.error ||
+              response.error ||
+              'Your order preview could not be generated. Please check your cart and try again.',
+            )
+          : null
 
-const rawToolResult =
-  typeof response.tool_result === 'object' &&
-  response.tool_result !== null
-    ? response.tool_result as Record<string, unknown>
-    : null
-
-// The tool executor wraps its payload inside `result`.
-const nestedResult =
-  rawToolResult?.result
-
-const previewResult =
-  typeof nestedResult === 'object' &&
-  nestedResult !== null
-    ? nestedResult as Record<string, unknown>
-    : rawToolResult
-
-const previewToolSucceeded =
-  previewResult?.success !== false &&
-  typeof previewResult?.confirmation_id === 'string' &&
-  previewResult.confirmation_id.trim().length > 0 &&
-  typeof previewResult.total_amount === 'number' &&
-  Array.isArray(previewResult.items) &&
-  previewResult.items.length > 0
-
-const highValue =
-  previewResult?.requires_extra_confirmation === true
-
-const previewSucceeded =
-  response.success === true &&
-  response.action === 'PREVIEW_ORDER' &&
-  response.waiting_for_confirmation === true &&
-  previewToolSucceeded
-
-setPendingConfirmation(
-  previewSucceeded ? { highValue } : null,
-)
-
-const actionSucceeded =
-  response.success === true &&
-  (
-    response.action !== 'PREVIEW_ORDER' ||
-    previewSucceeded
-  )
-
-if (
-  actionSucceeded &&
-  (
-    response.action === 'ADD_TO_CART' ||
-    response.action === 'VIEW_CART' ||
-    response.action === 'PREVIEW_ORDER' ||
-    response.action === 'PLACE_ORDER' ||
-    response.action === 'CANCEL_ORDER'
-  )
-) {
-  if (response.action === 'PLACE_ORDER') {
-    clearCart()
-  } else {
-    void refreshCart()
-  }
-}
-
-const previewError =
-  response.action === 'PREVIEW_ORDER' &&
-  !previewSucceeded
-    ? String(
-        previewResult?.error ||
-        rawToolResult?.error ||
-        response.error ||
-        'Your order preview could not be generated. Please check your cart and try again.'
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === assistantMessageId
+            ? {
+                ...message,
+                role: actionSucceeded ? 'assistant' : 'error',
+                content: actionSucceeded
+                  ? response.response
+                  : previewError ||
+                    response.error ||
+                    'The request could not be completed.',
+                action: response.action,
+                toolName: response.tool_name ?? undefined,
+                toolResult: response.tool_result,
+                waitingForConfirmation: previewSucceeded,
+                waitingForClarification:
+                  response.waiting_for_clarification,
+              }
+            : message,
+        ),
       )
-    : null
-
-setMessages((current) => [
-  ...current,
-  {
-    id: crypto.randomUUID(),
-    role: actionSucceeded ? 'assistant' : 'error',
-    content: actionSucceeded
-      ? response.response
-      : previewError ||
-        response.error ||
-        'The request could not be completed.',
-    action: response.action,
-    toolName: response.tool_name ?? undefined,
-    toolResult: response.tool_result,
-    waitingForConfirmation: previewSucceeded,
-    waitingForClarification: response.waiting_for_clarification,
-  },
-])
-
-
     } catch (error) {
       if (
-        generation === requestGenerationRef.current
-        && activeUserIdRef.current === submitUserId
+        generation === requestGenerationRef.current &&
+        activeUserIdRef.current === submitUserId
       ) {
+        const errorMessage =
+          error instanceof ApiError
+            ? error.message
+            : error instanceof Error
+              ? error.message
+              : 'Unable to reach the agent service.'
+
+        if (assistantMessageId) {
+          setMessages((current) =>
+            current.map((message) =>
+              message.id === assistantMessageId
+                ? {
+                    ...message,
+                    role: 'error',
+                    content: errorMessage,
+                  }
+                : message,
+            ),
+          )
+        }
+
         if (error instanceof ApiError && error.status === 404) {
           setSessionId(null)
           activeRequestSessionRef.current = null
           sessionCreationPromiseRef.current = null
           sessionCreationRef.current = false
           setPendingConfirmation(null)
+
           setSessionError(
             'The previous conversation expired. The message was preserved above; start a new conversation before resending it.',
           )
         } else {
-          setSessionError(
-            error instanceof ApiError
-              ? error.message
-              : 'Unable to reach the agent service.',
-          )
+          setSessionError(errorMessage)
         }
       }
     } finally {
@@ -499,6 +593,7 @@ setMessages((current) => [
       setProcessing(false)
     }
   }
+
 return (
   <div className="app-shell">
     <AppHeader

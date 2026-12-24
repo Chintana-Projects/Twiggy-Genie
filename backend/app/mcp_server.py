@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from mcp.server.auth.provider import AccessToken, TokenVerifier
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.context import Context
 from pydantic import Field
 
@@ -79,33 +80,35 @@ async def search_restaurants(
     ctx: Context | None = None,
 ) -> dict:
     if min_rating is not None and not 0 <= min_rating <= 5:
-        raise ValueError("min_rating must be between 0 and 5")
+        raise ToolError("min_rating must be between 0 and 5")
+
     if max_price_band is not None and not 1 <= max_price_band <= 4:
-        raise ValueError("max_price_band must be between 1 and 4")
+        raise ToolError("max_price_band must be between 1 and 4")
+
     if max_eta_minutes is not None and max_eta_minutes < 1:
-        raise ValueError("max_eta_minutes must be at least 1")
+        raise ToolError("max_eta_minutes must be at least 1")
 
     headers = ctx.headers if ctx is not None else None
     authorization = headers.get("authorization") if headers else None
 
     if not authorization or not authorization.lower().startswith("bearer "):
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     token = authorization[7:].strip()
     if not token:
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload.get("sub"))
     except (JWTError, TypeError, ValueError):
-        raise ValueError("Invalid or expired access token")
+        raise ToolError("Invalid or expired access token")
 
     db = SessionLocal()
     try:
         user = db.query(User).filter(User.id == user_id).first()
         if user is None:
-            raise ValueError("Invalid or expired access token")
+            raise ToolError("Invalid or expired access token")
 
         return commerce_search_restaurants(
             cuisine=cuisine,
@@ -131,33 +134,33 @@ async def get_menu(
     ctx: Context | None = None,
 ) -> dict:
     if min_price is not None and min_price < 0:
-        raise ValueError("min_price must be non-negative")
+        raise ToolError("min_price must be non-negative")
     if max_price is not None and max_price < 0:
-        raise ValueError("max_price must be non-negative")
+        raise ToolError("max_price must be non-negative")
     if min_price is not None and max_price is not None and min_price > max_price:
-        raise ValueError("min_price cannot exceed max_price")
+        raise ToolError("min_price cannot exceed max_price")
 
     headers = ctx.headers if ctx is not None else None
     authorization = headers.get("authorization") if headers else None
 
     if not authorization or not authorization.lower().startswith("bearer "):
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     token = authorization[7:].strip()
     if not token:
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload.get("sub"))
     except (JWTError, TypeError, ValueError):
-        raise ValueError("Invalid or expired access token")
+        raise ToolError("Invalid or expired access token")
 
     db = SessionLocal()
     try:
         user = db.query(User).filter(User.id == user_id).first()
         if user is None:
-            raise ValueError("Invalid or expired access token")
+            raise ToolError("Invalid or expired access token")
 
         menu = commerce_get_menu(
             restaurant_id=restaurant_id,
@@ -170,10 +173,7 @@ async def get_menu(
             dish["preparation_time_minutes"] = dish["delivery"]["prep_minutes"]
         return menu
     except HTTPException as exc:
-        if exc.status_code == 404:
-            raise ValueError("Restaurant not found in your city")
-        if exc.status_code == 422:
-            raise ValueError(exc.detail)
+        raise ToolError(str(exc.detail)) from exc
         raise
     finally:
         db.close()
@@ -192,23 +192,23 @@ async def add_to_cart(
     authorization = headers.get("authorization") if headers else None
 
     if not authorization or not authorization.lower().startswith("bearer "):
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     token = authorization[7:].strip()
     if not token:
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload.get("sub"))
     except (JWTError, TypeError, ValueError):
-        raise ValueError("Invalid or expired access token")
+        raise ToolError("Invalid or expired access token")
 
     db = SessionLocal()
     try:
         user = db.query(User).filter(User.id == user_id).first()
         if user is None:
-            raise ValueError("Invalid or expired access token")
+            raise ToolError("Invalid or expired access token")
 
         try:
             result = commerce_add_to_cart(
@@ -217,8 +217,7 @@ async def add_to_cart(
                 current_user=user,
             )
         except HTTPException as exc:
-            detail = str(exc.detail)
-            raise ValueError(detail)
+            raise ToolError(str(exc.detail)) from exc
 
         _, _, cart_total = _cart_contents(user, db)
         return {
@@ -242,34 +241,29 @@ async def update_cart_item(
     authorization = headers.get("authorization") if headers else None
 
     if not authorization or not authorization.lower().startswith("bearer "):
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     token = authorization[7:].strip()
+    if not token:
+        raise ToolError("Authentication required")
 
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload.get("sub"))
     except (JWTError, TypeError, ValueError):
-        raise ValueError("Invalid or expired access token")
+        raise ToolError("Invalid or expired access token")
 
     db = SessionLocal()
     try:
         user = db.query(User).filter(User.id == user_id).first()
         if user is None:
-            raise ValueError("Invalid or expired access token")
+            raise ToolError("Invalid or expired access token")
 
         try:
-            print(
-    "UPDATE CART DEBUG:",
-    "user_id=", user.id,
-    "dish_id=", repr(dish_id),
-    "quantity=", quantity,
-)
             cart_row = db.query(CartItem).filter(
-    CartItem.user_id == user.id,
-    CartItem.dish_id == dish_id,
-).first()
-            print("MATCHING CART ROW:", cart_row)
+                CartItem.user_id == user.id,
+                CartItem.dish_id == dish_id,
+            ).first()
             result = commerce_update_cart_item(
     dish_id=dish_id,
     request=UpdateCartRequest(quantity=quantity),
@@ -277,7 +271,7 @@ async def update_cart_item(
     current_user=user,
 )
         except HTTPException as exc:
-            raise ValueError(str(exc.detail))
+            raise ToolError(str(exc.detail)) from exc
 
         _, _, cart_total = _cart_contents(user, db)
 
@@ -302,21 +296,23 @@ async def remove_from_cart(
     authorization = headers.get("authorization") if headers else None
 
     if not authorization or not authorization.lower().startswith("bearer "):
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     token = authorization[7:].strip()
+    if not token:
+        raise ToolError("Authentication required")
 
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload.get("sub"))
     except (JWTError, TypeError, ValueError):
-        raise ValueError("Invalid or expired access token")
+        raise ToolError("Invalid or expired access token")
 
     db = SessionLocal()
     try:
         user = db.query(User).filter(User.id == user_id).first()
         if user is None:
-            raise ValueError("Invalid or expired access token")
+            raise ToolError("Invalid or expired access token")
 
         try:
             result = commerce_remove_cart_item(
@@ -325,7 +321,7 @@ async def remove_from_cart(
                 current_user=user,
             )
         except HTTPException as exc:
-            raise ValueError(str(exc.detail))
+            raise ToolError(str(exc.detail)) from exc
 
         _, _, cart_total = _cart_contents(user, db)
 
@@ -348,23 +344,23 @@ async def view_cart(
     authorization = headers.get("authorization") if headers else None
 
     if not authorization or not authorization.lower().startswith("bearer "):
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     token = authorization[7:].strip()
     if not token:
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload.get("sub"))
     except (JWTError, TypeError, ValueError):
-        raise ValueError("Invalid or expired access token")
+        raise ToolError("Invalid or expired access token")
 
     db = SessionLocal()
     try:
         user = db.query(User).filter(User.id == user_id).first()
         if user is None:
-            raise ValueError("Invalid or expired access token")
+            raise ToolError("Invalid or expired access token")
 
         cart = commerce_view_cart(db=db, current_user=user)
         restaurant_details = {}
@@ -414,42 +410,44 @@ async def preview_order(
     authorization = headers.get("authorization") if headers else None
 
     if not authorization or not authorization.lower().startswith("bearer "):
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     token = authorization[7:].strip()
     if not token:
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload.get("sub"))
     except (JWTError, TypeError, ValueError):
-        raise ValueError("Invalid or expired access token")
+        raise ToolError("Invalid or expired access token")
 
     db = SessionLocal()
     try:
         user = db.query(User).filter(User.id == user_id).first()
         if user is None:
-            raise ValueError("Invalid or expired access token")
+            raise ToolError("Invalid or expired access token")
 
         try:
             preview = commerce_preview_order(db=db, current_user=user)
         except HTTPException as exc:
-            if exc.status_code in (400, 403, 404, 409, 422):
+            if exc.status_code in (400, 401, 403, 404, 409, 422):
                 return {
-                    "success": False,
-                    "error": str(exc.detail),
-                    "status_code": exc.status_code,
-                    "currency": "INR",
-                }
-            raise
+            "success": False,
+            "error": str(exc.detail),
+            "status_code": exc.status_code,
+            "currency": "INR",
+        }
+            raise RuntimeError(
+        "Unexpected backend error during order preview"
+    ) from exc
 
         confirmation = db.query(Confirmation).filter(
             Confirmation.id == preview["confirmation_id"],
             Confirmation.user_id == user.id,
         ).first()
         if confirmation is None:
-            raise ValueError("Confirmation could not be created")
+            raise RuntimeError("Confirmation could not be created")
 
         items = []
         restaurant_ids = set()
@@ -508,23 +506,25 @@ async def place_order(
     authorization = headers.get("authorization") if headers else None
 
     if not authorization or not authorization.lower().startswith("bearer "):
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     token = authorization[7:].strip()
     if not token:
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload.get("sub"))
     except (JWTError, TypeError, ValueError):
-        raise ValueError("Invalid or expired access token")
+        raise ToolError("Invalid or expired access token")
 
     db = SessionLocal()
+
     try:
         user = db.query(User).filter(User.id == user_id).first()
+
         if user is None:
-            raise ValueError("Invalid or expired access token")
+            raise ToolError("Invalid or expired access token")
 
         try:
             result = commerce_place_order(
@@ -535,23 +535,22 @@ async def place_order(
                 db=db,
                 current_user=user,
             )
+
         except HTTPException as exc:
-            if exc.status_code == 409:
-                raise ValueError(str(exc.detail))
-            if exc.status_code == 400:
-                raise ValueError(str(exc.detail))
-            if exc.status_code == 404:
-                raise ValueError("Order confirmation not found.")
-            raise ValueError(
-                "Order placement was rejected by the backend."
-            )
+            if exc.status_code in (400, 401, 403, 404, 409, 422):
+                raise ToolError(str(exc.detail)) from exc
+
+            raise RuntimeError(
+                "Unexpected backend error during order placement"
+            ) from exc
 
         order = db.query(Order).filter(
             Order.id == result["order_id"],
             Order.user_id == user.id,
         ).first()
+
         if order is None:
-            raise ValueError("Order could not be verified")
+            raise RuntimeError("Order could not be verified")
 
         items = [
             {
@@ -566,18 +565,32 @@ async def place_order(
 
         restaurant_ids = set()
         restaurant_names = {}
+
         for item in items:
-            dish = db.query(Dish).filter(Dish.id == item["dish_id"]).first()
+            dish = db.query(Dish).filter(
+                Dish.id == item["dish_id"]
+            ).first()
+
             if dish is not None:
                 restaurant = db.query(Restaurant).filter(
                     Restaurant.id == dish.restaurant_id
                 ).first()
+
                 if restaurant is not None:
                     restaurant_ids.add(restaurant.id)
                     restaurant_names[restaurant.id] = restaurant.name
 
-        restaurant_id = next(iter(restaurant_ids)) if len(restaurant_ids) == 1 else None
-        restaurant_name = restaurant_names.get(restaurant_id) if restaurant_id else None
+        restaurant_id = (
+            next(iter(restaurant_ids))
+            if len(restaurant_ids) == 1
+            else None
+        )
+
+        restaurant_name = (
+            restaurant_names.get(restaurant_id)
+            if restaurant_id
+            else None
+        )
 
         return {
             "order_id": order.id,
@@ -591,9 +604,9 @@ async def place_order(
             "status": order.status,
             "created_at": order.created_at.isoformat(),
         }
+
     finally:
         db.close()
-
 
 @mcp.tool(
     name="track_order",
@@ -607,23 +620,23 @@ async def track_order(
     authorization = headers.get("authorization") if headers else None
 
     if not authorization or not authorization.lower().startswith("bearer "):
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     token = authorization[7:].strip()
     if not token:
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload.get("sub"))
     except (JWTError, TypeError, ValueError):
-        raise ValueError("Invalid or expired access token")
+        raise ToolError("Invalid or expired access token")
 
     db = SessionLocal()
     try:
         user = db.query(User).filter(User.id == user_id).first()
         if user is None:
-            raise ValueError("Invalid or expired access token")
+            raise ToolError("Invalid or expired access token")
 
         try:
             tracking = commerce_track_order(
@@ -632,14 +645,14 @@ async def track_order(
                 current_user=user,
             )
         except HTTPException as exc:
-            raise ValueError(str(exc.detail))
+            raise ToolError(str(exc.detail)) from exc
 
         order = db.query(Order).filter(
             Order.id == order_id,
             Order.user_id == user.id,
         ).first()
         if order is None:
-            raise ValueError("Order not found")
+            raise ToolError("Order not found")
 
         items = [
             {
@@ -698,30 +711,30 @@ async def cancel_order(
     authorization = headers.get("authorization") if headers else None
 
     if not authorization or not authorization.lower().startswith("bearer "):
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     token = authorization[7:].strip()
     if not token:
-        raise ValueError("Authentication required")
+        raise ToolError("Authentication required")
 
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload.get("sub"))
     except (JWTError, TypeError, ValueError):
-        raise ValueError("Invalid or expired access token")
+        raise ToolError("Invalid or expired access token")
 
     db = SessionLocal()
     try:
         user = db.query(User).filter(User.id == user_id).first()
         if user is None:
-            raise ValueError("Invalid or expired access token")
+            raise ToolError("Invalid or expired access token")
 
         order = db.query(Order).filter(
             Order.id == order_id,
             Order.user_id == user.id,
         ).first()
         if order is None:
-            raise ValueError("Order not found")
+            raise ToolError("Order not found")
 
         previous_status = order.status
 
@@ -732,7 +745,7 @@ async def cancel_order(
                 current_user=user,
             )
         except HTTPException as exc:
-            raise ValueError(str(exc.detail))
+            raise ToolError(str(exc.detail)) from exc
 
         return {
             "order_id": result["order_id"],

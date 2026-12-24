@@ -1,4 +1,5 @@
 
+import { useEffect, useRef } from 'react'
 import { ChatComposer } from './ChatComposer'
 import { WelcomeScreen } from './WelcomeScreen'
 import { AgentResultRenderer } from './AgentResultRenderer'
@@ -11,60 +12,94 @@ type ChatWorkspaceProps = {
   processing: boolean
   sessionError: string
   onStructuredAction: (
-  action: 'GET_MENU' | 'ADD_TO_CART',
-  arguments_: Record<string, unknown>,
-) => void | Promise<void>
+    action: 'GET_MENU' | 'ADD_TO_CART',
+    arguments_: Record<string, unknown>,
+  ) => void | Promise<void>
   pendingConfirmation: { highValue: boolean } | null
   onConfirm: (highValue: boolean) => void
   userName?: string
 }
 
-function formatToolName(toolName: string) {
-  return toolName
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/[_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
 function ToolExecutionTrace({ message }: { message: ChatMessage }) {
-  if (!message.toolName) return null
+  const traces = message.toolTrace ?? []
 
-  const successful = message.role === 'assistant'
-  const status = successful ? 'Completed' : 'Failed'
+  if (traces.length === 0 && !message.toolName) {
+    return null
+  }
+
+  const displayTraces =
+    traces.length > 0
+      ? traces
+      : [
+          {
+            id: 'legacy-tool-trace',
+            toolName: message.toolName!,
+            status:
+              message.role === 'assistant'
+                ? ('completed' as const)
+                : ('failed' as const),
+            error: undefined,
+          },
+        ]
 
   return (
-    <details className={`mcp-trace ${successful ? 'mcp-trace-success' : 'mcp-trace-error'}`}>
-      <summary className="mcp-trace-summary">
-        <span className="mcp-trace-indicator" aria-hidden="true" />
-        <span className="mcp-trace-label">MCP TOOL EXECUTION</span>
-        <span className="mcp-trace-name">
-          {formatToolName(message.toolName)}
-        </span>
-        <span className="mcp-trace-status">{status}</span>
-        <span className="mcp-trace-chevron" aria-hidden="true">⌄</span>
-      </summary>
+    <div className="mcp-trace-list">
+      {displayTraces.map((trace, index) => {
+        const running = trace.status === 'running'
+        const successful = trace.status === 'completed'
 
-      <div className="mcp-trace-details">
-        <div className="mcp-trace-detail-row">
-          <span>Tool</span>
-          <strong>{message.toolName}</strong>
-        </div>
-        <div className="mcp-trace-detail-row">
-          <span>Execution status</span>
-          <strong>{status}</strong>
-        </div>
-        <div className="mcp-trace-detail-row">
-          <span>Result received</span>
-          <strong>{message.toolResult != null ? 'Yes' : 'No'}</strong>
-        </div>
-        <p>
-          {successful
-            ? 'The backend returned a successful response.'
-            : 'The backend reported that this request could not be completed.'}
-        </p>
-      </div>
-    </details>
+        const statusLabel = running
+          ? 'Running'
+          : successful
+            ? 'Completed'
+            : 'Failed'
+
+        return (
+          <details
+            className={`mcp-trace ${
+              running
+                ? 'mcp-trace-running'
+                : successful
+                  ? 'mcp-trace-success'
+                  : 'mcp-trace-error'
+            }`}
+            key={trace.id}
+            open={running}
+          >
+            <summary>
+              <span className="mcp-trace-indicator">
+                {running ? '◌' : successful ? '✓' : '✕'}
+              </span>
+
+              <span className="mcp-trace-title">
+                MCP TOOL {index + 1}: {trace.toolName.replace(/_/g, ' ')}
+              </span>
+
+              <span className="mcp-trace-status">
+                {statusLabel}
+              </span>
+            </summary>
+
+            <div className="mcp-trace-details">
+              <p>
+                <strong>Tool:</strong> {trace.toolName}
+              </p>
+              <p>
+                <strong>Status:</strong> {statusLabel}
+              </p>
+
+              {running && <p>Waiting for the tool response...</p>}
+
+              {trace.error && (
+                <p className="mcp-trace-error-message">
+                  {trace.error}
+                </p>
+              )}
+            </div>
+          </details>
+        )
+      })}
+    </div>
   )
 }
 
@@ -76,10 +111,23 @@ export function ChatWorkspace({
   sessionError,
   pendingConfirmation,
   onStructuredAction,
-
   onConfirm,
   userName,
 }: ChatWorkspaceProps) {
+  const messageListRef = useRef<HTMLDivElement>(null)
+
+  // Scroll to the latest message whenever chat content changes.
+  useEffect(() => {
+    const container = messageListRef.current
+
+    if (!container) return
+
+    container.scrollTo({
+      top: container.scrollHeight,
+      behavior: 'smooth',
+    })
+  }, [messages, processing, pendingConfirmation, sessionError])
+
   return (
     <main className="chat-layout" aria-label="Twiggy Genie chat">
       <section className="chat-column">
@@ -89,15 +137,20 @@ export function ChatWorkspace({
             userName={userName}
           />
         ) : (
-          <div className="message-list" role="log" aria-live="polite">
+          <div
+            className="message-list"
+            role="log"
+            aria-live="polite"
+            ref={messageListRef}
+          >
             {messages.map((message) => (
               <article
                 className={`message-bubble message-${message.role}`}
                 key={message.id}
               >
                 <span>
-  {message.role === 'user' ? 'You' : 'Twiggy Genie'}
-</span>
+                  {message.role === 'user' ? 'You' : 'Twiggy Genie'}
+                </span>
 
                 {message.waitingForClarification ? (
                   <span className="clarification-badge">
@@ -109,40 +162,40 @@ export function ChatWorkspace({
 
                 <ToolExecutionTrace message={message} />
 
-                {message.role === 'assistant'
-                  && message.action
-                  && message.toolResult !== undefined ? (
-                    <AgentResultRenderer
-                      action={message.action}
-                      onStructuredAction={onStructuredAction}
-                      toolName={message.toolName ?? null}
-                      result={message.toolResult}
-                    />
-                  ) : null}
+                {message.role === 'assistant' &&
+                message.action &&
+                message.toolResult !== undefined ? (
+                  <AgentResultRenderer
+                    action={message.action}
+                    onStructuredAction={onStructuredAction}
+                    toolName={message.toolName ?? null}
+                    result={message.toolResult}
+                  />
+                ) : null}
               </article>
             ))}
 
             {processing ? (
-  <div
-    className="genie-thinking"
-    role="status"
-    aria-live="polite"
-  >
-    <div className="genie-thinking-avatar">✦</div>
+              <div
+                className="genie-thinking"
+                role="status"
+                aria-live="polite"
+              >
+                <div className="genie-thinking-avatar">✦</div>
 
-    <div className="genie-thinking-content">
-      <span className="genie-thinking-title">
-        Twiggy Genie is thinking
-      </span>
+                <div className="genie-thinking-content">
+                  <span className="genie-thinking-title">
+                    Twiggy Genie is thinking
+                  </span>
 
-      <div className="genie-thinking-dots" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-      </div>
-    </div>
-  </div>
-) : null}
+                  <div className="genie-thinking-dots" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                </div>
+              </div>
+            ) : null}
           </div>
         )}
 
@@ -164,6 +217,7 @@ export function ChatWorkspace({
                   ? 'Additional confirmation required'
                   : 'Confirm this order'}
               </strong>
+
               <span>
                 {pendingConfirmation.highValue
                   ? 'This preview exceeds ₹2,000.'

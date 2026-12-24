@@ -123,7 +123,6 @@ async def main():
             "budget": user_data.get("budget"),
         })
 
-        # Ensure this is the intended allergy-test account.
         normalized_allergens = [
             str(allergen).strip().lower()
             for allergen in user_allergens
@@ -310,7 +309,6 @@ async def main():
                     print("\n--- VALID ORDER CONFIRMATION TEST ---")
 
                     try:
-                        # First verify the cart is empty.
                         current_cart = await session.call_tool(
                             "view_cart",
                             arguments={},
@@ -408,7 +406,7 @@ async def main():
                                             "\nConfirmation ID received."
                                         )
 
-                                        # Place order using the valid ID.
+                                        # Place order using valid ID.
                                         placed = await session.call_tool(
                                             "place_order",
                                             arguments={
@@ -436,6 +434,48 @@ async def main():
                                                 "using valid confirmation."
                                             )
 
+                                            # 11. Confirmation reuse test.
+                                            print(
+                                                "\n--- CONFIRMATION "
+                                                "REUSE SECURITY TEST ---"
+                                            )
+
+                                            reused = (
+                                                await session.call_tool(
+                                                    "place_order",
+                                                    arguments={
+                                                        "confirmation_id": str(
+                                                            confirmation_id
+                                                        ),
+                                                        "confirm_high_value": False,
+                                                    },
+                                                )
+                                            )
+
+                                            await print_tool_result(
+                                                "REUSED CONFIRMATION "
+                                                "REJECTION TEST",
+                                                reused,
+                                            )
+
+                                            if reused.is_error:
+                                                print(
+                                                    "\nPASS: Reused "
+                                                    "confirmation ID "
+                                                    "was rejected."
+                                                )
+                                            else:
+                                                print(
+                                                    "\nFAIL: Reused "
+                                                    "confirmation did "
+                                                    "not return an MCP "
+                                                    "tool error. Inspect "
+                                                    "the result and verify "
+                                                    "that no second order "
+                                                    "was created."
+                                                )
+
+                                            # 12. Track original order.
                                             order_id = (
                                                 extract_result_value(
                                                     placed,

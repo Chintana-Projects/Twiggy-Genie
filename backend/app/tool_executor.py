@@ -1,8 +1,7 @@
 
 import re
 from collections.abc import Mapping
-from typing import Any, Callable
-
+from typing import Any, Awaitable, Callable
 from pydantic import BaseModel, ValidationError
 
 from .guardrails import ActionPolicy, validate_backend_confirmation
@@ -187,6 +186,7 @@ async def execute_validated_action(
     explicit_preview_confirmation: bool = False,
     confirm_high_value: bool = False,
     mcp_client_factory: Callable[..., Any] = RemoteMCPClient,
+    on_tool_event: Callable[[dict], Awaitable[None]] | None = None,
 ) -> dict:
     """
     Validate and execute an agent action through the authenticated MCP client.
@@ -194,7 +194,31 @@ async def execute_validated_action(
     Order placement requires a backend-generated preview confirmation ID
     and explicit user approval. High-value confirmation is independently
     validated by the backend guardrail.
+
     """
+    async def emit_tool_event(
+        event_type: str,
+        name: str,
+        success: bool | None = None,
+        error: str | None = None,
+    ) -> None:
+        if on_tool_event is None:
+            return
+
+        event = {
+            "type": event_type,
+            "tool_name": name,
+            "success": success,
+        }
+
+        if error:
+            event["error"] = error
+
+        try:
+            await on_tool_event(event)
+        except Exception:
+            # Streaming/observability must never interrupt commerce operations.
+            pass
 
     if not isinstance(intent, AgentIntent):
         return _structured_result(
@@ -276,17 +300,45 @@ async def execute_validated_action(
             name: str,
             tool_arguments: Mapping[str, Any],
         ) -> dict:
-            tool_result = await mcp.call_tool(
-                name,
-                dict(tool_arguments),
-            )
+            await emit_tool_event("tool_start", name)
 
-            if name == "place_order":
-                captured_placement_result["value"] = (
-                    _extract_payload(tool_result)
+            try:
+                tool_result = await mcp.call_tool(
+                    name,
+                    dict(tool_arguments),
                 )
 
-            return tool_result
+                is_error = bool(
+                    isinstance(tool_result, Mapping)
+                    and tool_result.get("is_error")
+                )
+
+                await emit_tool_event(
+                    "tool_complete",
+                    name,
+                    success=not is_error,
+                    error=(
+                        "The MCP tool reported an error."
+                        if is_error
+                        else None
+                    ),
+                )
+
+                if name == "place_order" and not is_error:
+                    captured_placement_result["value"] = (
+                        _extract_payload(tool_result)
+                    )
+
+                return tool_result
+
+            except Exception:
+                await emit_tool_event(
+                    "tool_complete",
+                    name,
+                    success=False,
+                    error="The MCP tool could not complete the request.",
+                )
+                raise
 
         try:
             async with mcp_client_factory(jwt_token) as mcp:
@@ -370,10 +422,38 @@ async def execute_validated_action(
 
     try:
         async with mcp_client_factory(jwt_token) as mcp:
-            tool_result = await mcp.call_tool(
-                tool_name,
-                arguments,
-            )
+            await emit_tool_event("tool_start", tool_name)
+
+            try:
+                tool_result = await mcp.call_tool(
+                    tool_name,
+                    arguments,
+                )
+
+                is_error = bool(
+                    isinstance(tool_result, Mapping)
+                    and tool_result.get("is_error")
+                )
+
+                await emit_tool_event(
+                    "tool_complete",
+                    tool_name,
+                    success=not is_error,
+                    error=(
+                        "The MCP tool reported an error."
+                        if is_error
+                        else None
+                    ),
+                )
+
+            except Exception:
+                await emit_tool_event(
+                    "tool_complete",
+                    tool_name,
+                    success=False,
+                    error="The MCP tool could not complete the request.",
+                )
+                raise
 
             # PREVIEW ORDER: validate backend response before recording it.
             if intent.action == AgentAction.PREVIEW_ORDER:

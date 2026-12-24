@@ -1,9 +1,15 @@
-﻿from sqlalchemy import create_engine
+﻿
+from pathlib import Path
+
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from .models import Base
 
-DATABASE_URL = "sqlite:///./twiggy.db"
+# Project-root database: twiggy-genie/twiggy.db
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DATABASE_PATH = PROJECT_ROOT / "twiggy.db"
+DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
 
 engine = create_engine(
     DATABASE_URL,

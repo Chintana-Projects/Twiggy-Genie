@@ -1045,47 +1045,146 @@ def _extract_cancel_order_id(message: str) -> int | None:
 # Deterministic cart editing
 # ---------------------------------------------------------------------------
 
+
 def _extract_deterministic_cart_edit_intent(
     message: str,
+    recent_history: Sequence[Mapping[str, Any]] | None = None,
 ) -> AgentIntent | None:
-    """Recognize explicit cart quantity updates and removals."""
+    """Resolve cart edits using the authenticated user's live cart context."""
 
     dish_match = re.search(r"(?i)\bD\d+\b", message)
+    dish_id = dish_match.group(0).upper() if dish_match else None
 
-    if not dish_match:
+    cart_items = []
+
+    # Read only the trusted cart context injected by the orchestrator.
+    for entry in reversed(recent_history or []):
+        if not isinstance(entry, Mapping):
+            continue
+
+        content = entry.get("content")
+        marker = "Trusted current cart context for this authenticated user:"
+
+        if not isinstance(content, str) or marker not in content:
+            continue
+
+        try:
+            raw = content.split(marker, 1)[1].split(
+                "\nUse these exact dish IDs", 1
+            )[0].strip()
+            parsed = json.loads(raw)
+
+            if isinstance(parsed, list):
+                cart_items = [
+                    item for item in parsed
+                    if isinstance(item, Mapping)
+                    and isinstance(item.get("dish_id"), str)
+                    and re.fullmatch(r"D\d+", item["dish_id"], re.I)
+                    and isinstance(item.get("name"), str)
+                ]
+        except (ValueError, TypeError, json.JSONDecodeError):
+            cart_items = []
+
+        break
+
+    if not cart_items and not dish_id:
         return None
 
-    dish_id = dish_match.group(0).upper()
+    # Resolve the requested item from the current cart.
+    selected_item = None
+
+    if dish_id:
+        matches = [
+            item for item in cart_items
+            if item["dish_id"].upper() == dish_id
+        ]
+        if len(matches) == 1:
+            selected_item = matches[0]
+
+    else:
+        ordinal_patterns = {
+            "first": 1,
+            "1st": 1,
+            "second": 2,
+            "2nd": 2,
+            "third": 3,
+            "3rd": 3,
+            "fourth": 4,
+            "4th": 4,
+            "last": len(cart_items),
+        }
+
+        ordinal_match = re.search(
+            r"(?i)\b(first|1st|second|2nd|third|3rd|fourth|4th|last)"
+            r"\s+(?:item|dish|one)\b",
+            message,
+        )
+
+        if ordinal_match:
+            position = ordinal_patterns[ordinal_match.group(1).lower()]
+            if 1 <= position <= len(cart_items):
+                selected_item = cart_items[position - 1]
+
+        else:
+            # Match the longest cart-item name contained in the request.
+            normalized_message = re.sub(
+                r"[^a-z0-9]+", " ", message.lower()
+            ).strip()
+
+            matches = []
+            for item in cart_items:
+                normalized_name = re.sub(
+                    r"[^a-z0-9]+", " ", item["name"].lower()
+                ).strip()
+
+                if normalized_name and normalized_name in normalized_message:
+                    matches.append(item)
+
+            if len(matches) == 1:
+                selected_item = matches[0]
+            elif len(matches) > 1:
+                return _clarification_fallback(
+                    "I found multiple matching items in your cart. "
+                    "Which one should I change or remove? "
+                    "Please specify the restaurant or item variant."
+                )
+
+    if selected_item is None:
+        if cart_items:
+            return _clarification_fallback(
+                "I couldn't identify that item in your current cart. "
+                "Please tell me its name or which cart position it is in."
+            )
+        return None
+
+    dish_id = selected_item["dish_id"].upper()
 
     remove_pattern = re.compile(
         r"(?i)\b(?:remove|delete|take\s+out)\b"
-        r".{0,40}\bfrom\s+(?:my\s+)?cart\b"
-        r"|\b(?:remove|delete|take\s+out)\b"
-        r".{0,40}\bD\d+\b"
     )
 
     if remove_pattern.search(message):
         return AgentIntent.model_validate({
             "action": "REMOVE_FROM_CART",
-            "response": f"I'll remove dish {dish_id} from your cart.",
-            "tool_arguments": {
-                "dish_id": dish_id,
-            },
+            "response": (
+                f"I'll remove {selected_item['name']} from your cart."
+            ),
+            "tool_arguments": {"dish_id": dish_id},
             "clarification_required": False,
         })
 
     quantity_patterns = [
-        r"(?i)\b(?:set|change|update)\b.{0,40}"
-        r"\bquantity\b.{0,20}\bto\s+(\d+)\b",
-        r"(?i)\bquantity\b.{0,30}"
-        r"\bD\d+\b.{0,20}\bto\s+(\d+)\b",
-        r"(?i)\b(?:make|set|change|update)\b.{0,40}"
-        r"\bD\d+\b.{0,20}\b(?:to|quantity\s+to)\s+(\d+)\b",
+        r"(?i)\b(?:set|change|update|make)\b.{0,50}"
+        r"\b(?:quantity|qty)\b.{0,20}\bto\s+(\d+)\b",
+        r"(?i)\b(?:quantity|qty)\b.{0,40}\bto\s+(\d+)\b",
+        r"(?i)\b(?:increase|decrease|reduce)\b.{0,40}"
+        r"\b(?:quantity|qty)\b.{0,20}\bto\s+(\d+)\b",
+        r"(?i)\b(?:change|update|make|set)\b.{0,50}"
+        r"\bto\s+(\d+)\b",
     ]
 
     for pattern in quantity_patterns:
         match = re.search(pattern, message)
-
         if match:
             quantity = int(match.group(1))
 
@@ -1097,7 +1196,8 @@ def _extract_deterministic_cart_edit_intent(
             return AgentIntent.model_validate({
                 "action": "UPDATE_CART_ITEM",
                 "response": (
-                    f"I'll set dish {dish_id} quantity to {quantity}."
+                    f"I'll change {selected_item['name']} "
+                    f"quantity to {quantity}."
                 ),
                 "tool_arguments": {
                     "dish_id": dish_id,
@@ -1156,15 +1256,42 @@ def _extract_deterministic_search_intent(
             arguments["cuisine"] = cuisine
             break
 
+    
     rating_match = re.search(
-        r"(?i)(?:rated|rating(?:\s+of)?)\s*"
-        r"(?:at\s+least\s+)?(\d+(?:\.\d+)?)"
-        r"\s*(?:stars?)?\s*(?:or\s+higher|and\s+above)?",
+        r"(?i)\b(?:rating(?:\s+of)?|rated)\s*"
+        r"(?:(above|over|greater\s+than|more\s+than|at\s+least)\s*)?"
+        r"(\d+(?:\.\d+)?)"
+        r"(?:\s*(?:stars?)?)?"
+        r"(?:\s*(or\s+higher|and\s+above))?"
+        r"|"
+        r"\b(above|over|greater\s+than|more\s+than|at\s+least)\s*"
+        r"(\d+(?:\.\d+)?)\s*(?:stars?)?",
         message,
     )
 
     if rating_match:
-        arguments["min_rating"] = float(rating_match.group(1))
+        operator = (
+            rating_match.group(1)
+            or rating_match.group(4)
+            or ""
+        ).lower()
+
+        rating_value = float(
+            rating_match.group(2)
+            or rating_match.group(5)
+        )
+
+        # Strict comparisons exclude restaurants exactly at the threshold.
+        if operator in {
+            "above",
+            "over",
+            "greater than",
+            "more than",
+        }:
+            rating_value += 0.01
+
+        arguments["min_rating"] = rating_value
+
 
     band_match = re.search(
         r"(?i)\bprice\s+band\s*(\d+)",
@@ -1208,7 +1335,46 @@ def _extract_deterministic_search_intent(
 # ---------------------------------------------------------------------------
 # Deterministic menu requests
 # ---------------------------------------------------------------------------
+def _extract_contextual_menu_intent(
+    message: str,
+    history: Sequence[Mapping[str, Any]] | None,
+) -> AgentIntent | None:
+    """Resolve menu requests referring to the restaurant in menu history."""
 
+    if not re.search(
+        r"(?i)\b(menu|menus|dish|dishes|food items)\b",
+        message,
+    ):
+        return None
+
+    if not re.search(
+        r"(?i)\b(this|that|same|selected|current)\b",
+        message,
+    ):
+        return None
+
+    context = _extract_menu_context(history)
+
+    if not isinstance(context, dict):
+        return None
+
+    restaurant_id = context.get("restaurant_id")
+
+    if not isinstance(restaurant_id, str) or not re.fullmatch(
+        r"R\d+",
+        restaurant_id,
+        re.IGNORECASE,
+    ):
+        return None
+
+    return AgentIntent.model_validate({
+        "action": "GET_MENU",
+        "response": "I'll show you that restaurant's menu again.",
+        "tool_arguments": {
+            "restaurant_id": restaurant_id.upper(),
+        },
+        "clarification_required": False,
+    })
 def _extract_deterministic_menu_intent(
     message: str,
 ) -> AgentIntent | None:
@@ -1326,7 +1492,10 @@ async def recognize_intent(
         return view_cart_intent
 
     # Deterministic cart edit recognition.
-    cart_edit_intent = _extract_deterministic_cart_edit_intent(message)
+    cart_edit_intent = _extract_deterministic_cart_edit_intent(
+    message,
+    recent_history,
+)
 
     if cart_edit_intent is not None:
         logger.info(
@@ -1369,6 +1538,17 @@ async def recognize_intent(
     if menu_intent is not None:
         logger.info("Deterministic intent matched: GET_MENU")
         return menu_intent
+
+    # Deterministic restaurant search recognition.
+        # Resolve references to the restaurant whose menu is in context.
+    contextual_menu_intent = _extract_contextual_menu_intent(
+        message,
+        recent_history,
+    )
+
+    if contextual_menu_intent is not None:
+        logger.info("Deterministic contextual intent matched: GET_MENU")
+        return contextual_menu_intent
 
     # Deterministic restaurant search recognition.
     search_intent = _extract_deterministic_search_intent(message)
@@ -1459,6 +1639,33 @@ async def recognize_intent(
                 default=str,
             ),
         )
+
+        # Recover a missing GET_MENU restaurant ID from trusted
+        # conversation menu context before schema validation.
+        if payload.get("action") == "GET_MENU":
+            arguments = payload.get("tool_arguments")
+
+            if isinstance(arguments, dict) and not arguments.get(
+                "restaurant_id"
+            ):
+                menu_context = _extract_menu_context(recent_history)
+
+                if isinstance(menu_context, dict):
+                    restaurant_id = menu_context.get("restaurant_id")
+
+                    if (
+                        isinstance(restaurant_id, str)
+                        and re.fullmatch(
+                            r"R\d+",
+                            restaurant_id,
+                            re.IGNORECASE,
+                        )
+                    ):
+                        payload["tool_arguments"] = {
+                            **arguments,
+                            "restaurant_id": restaurant_id.upper(),
+                        }
+
 
         intent = AgentIntent.model_validate(payload)
 
