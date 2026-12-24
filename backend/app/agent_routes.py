@@ -1,3 +1,4 @@
+
 import asyncio
 import json
 
@@ -5,9 +6,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import selectinload
 
 from .auth import get_current_user, security
-from .models import User
+from .database import SessionLocal
+from .models import Order, User
 from .schemas import AgentAction
 from .session_store import (
     InMemorySessionStore,
@@ -22,6 +25,42 @@ router = APIRouter(prefix="/api/agent", tags=["Twiggy Agent"])
 
 _session_store = InMemorySessionStore()
 _agent_orchestrator = AgentOrchestrator(session_store=_session_store)
+
+
+def _get_recent_order_preferences(user_id: int) -> list[str]:
+    """Return distinct dish names from this user's five most recent non-cancelled orders."""
+    db = SessionLocal()
+    try:
+        orders = (
+            db.query(Order)
+            .options(selectinload(Order.items))
+            .filter(
+                Order.user_id == user_id,
+                Order.status != "CANCELLED",
+            )
+            .order_by(Order.created_at.desc())
+            .limit(5)
+            .all()
+        )
+
+        preferences = []
+        seen = set()
+
+        for order in orders:
+            for item in order.items:
+                name = (item.dish_name or "").strip()
+                key = name.casefold()
+
+                if name and key not in seen:
+                    seen.add(key)
+                    preferences.append(name[:80])
+
+                if len(preferences) >= 8:
+                    return preferences
+
+        return preferences
+    finally:
+        db.close()
 
 
 def get_session_store() -> InMemorySessionStore:
@@ -64,32 +103,34 @@ async def chat_with_agent(
     store: InMemorySessionStore = Depends(get_session_store),
     agent: AgentOrchestrator = Depends(get_agent_orchestrator),
 ):
-    if credentials is None:
+    if credentials is None or not credentials.credentials:
         raise HTTPException(status_code=401, detail="Authentication required")
 
     jwt_token = credentials.credentials
-    if not jwt_token:
-        raise HTTPException(status_code=401, detail="Authentication required")
 
     if not request.message.strip():
         raise HTTPException(status_code=422, detail="Message must not be empty")
 
     try:
         await store.get_session(request.session_id, current_user.id)
-    except SessionUnauthorizedError:
-        raise HTTPException(status_code=404, detail="Session not found")
-    except SessionExpiredError:
-        raise HTTPException(status_code=404, detail="Session not found")
-    except SessionNotFoundError:
+    except (
+        SessionUnauthorizedError,
+        SessionExpiredError,
+        SessionNotFoundError,
+    ):
         raise HTTPException(status_code=404, detail="Session not found")
     except Exception:
-        raise HTTPException(status_code=500, detail="Session could not be validated")
+        raise HTTPException(
+            status_code=500,
+            detail="Session could not be validated",
+        )
 
     profile_context = {
         "city": current_user.city,
         "diet": current_user.diet,
         "allergens": list(current_user.allergens or []),
         "budget": current_user.budget,
+        "past_order_preferences": _get_recent_order_preferences(current_user.id),
     }
 
     try:
@@ -107,6 +148,8 @@ async def chat_with_agent(
         )
 
     return result
+
+
 @router.post("/chat/stream")
 async def chat_with_agent_stream(
     request: AgentChatRequest,
@@ -148,6 +191,7 @@ async def chat_with_agent_stream(
         "diet": current_user.diet,
         "allergens": list(current_user.allergens or []),
         "budget": current_user.budget,
+        "past_order_preferences": _get_recent_order_preferences(current_user.id),
     }
 
     event_queue: asyncio.Queue = asyncio.Queue()
@@ -213,6 +257,7 @@ async def chat_with_agent_stream(
             "Connection": "keep-alive",
         },
     )
+
 
 class StructuredActionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")

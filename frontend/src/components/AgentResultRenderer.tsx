@@ -116,11 +116,18 @@ export function AgentResultRenderer({
       typeof restaurant.id !== 'string' &&
       typeof restaurant.id !== 'number'
     }
-    onClick={() =>
-      onStructuredAction('GET_MENU', {
-        restaurant_id: String(restaurant.id),
-      })
-    }
+    onClick={() => {
+  const restaurantId = String(restaurant.id)
+
+  console.info(
+    '[Twiggy] View Menu clicked:',
+    restaurantId,
+  )
+
+  void onStructuredAction('GET_MENU', {
+    restaurant_id: restaurantId,
+  })
+}}
   >
     View Menu →
   </button>

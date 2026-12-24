@@ -43,3 +43,11 @@ def get_cors_origins() -> list[str]:
         "http://localhost:5173,http://127.0.0.1:5173"
     )
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
+
+def is_demo_mode() -> bool:
+    return (os.getenv("DEMO_MODE") or "false").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }

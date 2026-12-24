@@ -115,19 +115,44 @@ export function ChatWorkspace({
   userName,
 }: ChatWorkspaceProps) {
   const messageListRef = useRef<HTMLDivElement>(null)
+const latestMessageRef = useRef<HTMLElement>(null)
+const suppressAutoScrollRef = useRef(false)
 
   // Scroll to the latest message whenever chat content changes.
-  useEffect(() => {
-    const container = messageListRef.current
+  // Scroll to the beginning of the latest message.
+useEffect(() => {
+  if (suppressAutoScrollRef.current) {
+    if (!processing) {
+      suppressAutoScrollRef.current = false
+    }
+    return
+  }
 
-    if (!container) return
+  const container = messageListRef.current
+  const latestMessage = latestMessageRef.current
 
-    container.scrollTo({
-      top: container.scrollHeight,
-      behavior: 'smooth',
-    })
-  }, [messages, processing, pendingConfirmation, sessionError])
+  if (!container || !latestMessage) return
 
+  const targetPosition =
+    latestMessage.getBoundingClientRect().top -
+    container.getBoundingClientRect().top +
+    container.scrollTop
+
+  container.scrollTo({
+    top: targetPosition,
+    behavior: 'smooth',
+  })
+}, [messages, processing, pendingConfirmation, sessionError])
+const handleStructuredAction = (
+  action: 'GET_MENU' | 'ADD_TO_CART',
+  arguments_: Record<string, unknown>,
+) => {
+  if (action === 'ADD_TO_CART') {
+    suppressAutoScrollRef.current = true
+  }
+
+  return onStructuredAction(action, arguments_)
+}
   return (
     <main className="chat-layout" aria-label="Twiggy Genie chat">
       <section className="chat-column">
@@ -143,11 +168,12 @@ export function ChatWorkspace({
             aria-live="polite"
             ref={messageListRef}
           >
-            {messages.map((message) => (
-              <article
-                className={`message-bubble message-${message.role}`}
-                key={message.id}
-              >
+            {messages.map((message, index) => (
+  <article
+    ref={index === messages.length - 1 ? latestMessageRef : null}
+    className={`message-bubble message-${message.role}`}
+    key={message.id}
+  >
                 <span>
                   {message.role === 'user' ? 'You' : 'Twiggy Genie'}
                 </span>
@@ -167,7 +193,7 @@ export function ChatWorkspace({
                 message.toolResult !== undefined ? (
                   <AgentResultRenderer
                     action={message.action}
-                    onStructuredAction={onStructuredAction}
+                    onStructuredAction={handleStructuredAction}
                     toolName={message.toolName ?? null}
                     result={message.toolResult}
                   />

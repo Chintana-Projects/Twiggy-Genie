@@ -1,7 +1,7 @@
 ﻿import math
 from datetime import datetime, timedelta
 from uuid import uuid4
-
+from .config import is_demo_mode
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import func
@@ -830,6 +830,11 @@ def simulate_order_status(
     In production, replace/manual-trigger this with a background worker or
     real restaurant/delivery partner status events.
     """
+    if not is_demo_mode():
+        raise HTTPException(
+            status_code=403,
+            detail="Order simulation is disabled outside demo mode.",
+        )
     order = _get_user_order(order_id, current_user.id, db)
 
     if order.status in FINAL_STATUSES:

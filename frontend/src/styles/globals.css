@@ -9146,3 +9146,2565 @@ body {
 .message-list > :last-child {
   scroll-margin-bottom: 24px;
 }
+/* TWIGGY GENIE — THEMED MENU RESULTS */
+
+.result-card {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 20px;
+  margin: 16px 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #F4F2E9;
+  color: #173B2D;
+}
+
+.result-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(32, 75, 57, 0.2);
+}
+
+.result-heading > span {
+  color: #204B39;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.result-heading > strong {
+  color: #778078;
+  font-size: 13px;
+}
+
+.result-card .preview-address {
+  margin: 8px 0 14px;
+  color: #65736A;
+  font-size: 13px;
+}
+
+.result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.result-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 15px;
+  border: 1px solid rgba(32, 75, 57, 0.16);
+  border-radius: 12px;
+  background: #EBE9DE;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.result-row:hover {
+  background: #E4E6D9;
+  border-color: rgba(32, 75, 57, 0.38);
+}
+
+.result-row > div:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.result-row > div:first-child > strong {
+  color: #173B2D;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.result-row > div:first-child > span {
+  color: #52665A;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.result-row > div:first-child > small {
+  color: #778078;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.result-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 7px;
+  min-width: 110px;
+  text-align: right;
+}
+
+.result-meta > span {
+  color: #65736A;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.result-meta > span:first-child {
+  color: #204B39;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.result-action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 13px;
+  border: 1px solid #204B39;
+  border-radius: 9px;
+  background: #204B39;
+  color: #F4F2E9;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.result-action-button:hover:not(:disabled) {
+  background: #173B2D;
+  transform: translateY(-1px);
+}
+
+.result-action-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.result-empty {
+  padding: 16px;
+  color: #778078;
+  text-align: center;
+}
+
+/* Responsive menu layout */
+@media (max-width: 600px) {
+  .result-card {
+    padding: 13px;
+  }
+
+  .result-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 13px;
+  }
+
+  .result-meta {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 9px 13px;
+    min-width: 0;
+    text-align: left;
+  }
+
+  .result-meta > span {
+    white-space: normal;
+  }
+
+  .result-meta > span:first-child {
+    font-size: 14px;
+  }
+
+  .result-heading > span {
+    font-size: 15px;
+  }
+}
+/* TWIGGY GENIE — COMPACT MENU CARDS */
+
+.result-card {
+  padding: 16px;
+}
+
+.result-heading {
+  margin-bottom: 10px;
+  padding-bottom: 9px;
+}
+
+.result-list {
+  gap: 8px;
+}
+
+.result-row {
+  padding: 11px 13px;
+  gap: 12px;
+  border-radius: 10px;
+}
+
+.result-row > div:first-child {
+  gap: 4px;
+}
+
+.result-row > div:first-child > strong {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.result-row > div:first-child > span {
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.result-row > div:first-child > small {
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
+.result-meta {
+  gap: 5px;
+  min-width: 100px;
+}
+
+.result-meta > span {
+  font-size: 11px;
+}
+
+.result-meta > span:first-child {
+  font-size: 14px;
+}
+
+.result-action-button {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .result-card {
+    padding: 11px;
+  }
+
+  .result-row {
+    padding: 11px;
+    gap: 9px;
+  }
+
+  .result-meta {
+    gap: 8px 11px;
+  }
+}
+/* MENU CARDS — REDUCE HEIGHT ONLY */
+
+.result-list {
+  gap: 7px;
+}
+
+.result-row {
+  padding-top: 9px;
+  padding-bottom: 9px;
+  gap: 12px;
+}
+
+.result-row > div:first-child {
+  gap: 3px;
+}
+
+.result-row > div:first-child > strong {
+  line-height: 1.25;
+}
+
+.result-row > div:first-child > span {
+  line-height: 1.25;
+}
+
+.result-row > div:first-child > small {
+  line-height: 1.25;
+}
+
+.result-meta {
+  gap: 4px;
+}
+
+.result-meta > span {
+  line-height: 1.2;
+}
+
+.result-action-button {
+  min-height: 30px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+/* TWIGGY GENIE — RESTAURANT THREE-COLUMN GRID */
+
+/* Restaurant results only */
+.result-card[aria-label="Restaurant results"] .result-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+/* Individual restaurant cards */
+.result-card[aria-label="Restaurant results"] .result-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 15px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: #EBE9DE;
+  border: 1px solid rgba(32, 75, 57, 0.16);
+}
+
+/* Restaurant details */
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child > strong {
+  color: #173B2D;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child > span,
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child > small {
+  color: #65736A;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Restaurant metadata and View Menu button */
+.result-card[aria-label="Restaurant results"] .result-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  text-align: left;
+}
+
+.result-card[aria-label="Restaurant results"] .result-action-button {
+  width: 100%;
+  min-height: 35px;
+  justify-content: center;
+}
+
+/* Tablet: two columns */
+@media (max-width: 900px) {
+  .result-card[aria-label="Restaurant results"] .result-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile: one column */
+@media (max-width: 560px) {
+  .result-card[aria-label="Restaurant results"] .result-list {
+    grid-template-columns: 1fr;
+  }
+}/* TWIGGY GENIE — RECTANGULAR RESTAURANT CARDS */
+
+.result-card[aria-label="Restaurant results"] .result-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: min-content;
+  align-items: start;
+  gap: 12px;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 10px;
+
+  height: auto;
+  min-height: 0;
+  padding: 12px;
+  margin: 0;
+  box-sizing: border-box;
+
+  background: #EBE9DE;
+  border: 1px solid rgba(32, 75, 57, 0.18);
+  border-radius: 11px;
+}
+
+/* Remove unnecessary vertical spacing */
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-height: 0;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 0;
+  min-width: 0;
+  text-align: left;
+}
+
+.result-card[aria-label="Restaurant results"] .result-action-button {
+  width: 100%;
+  min-height: 33px;
+  margin-top: 2px;
+}
+
+/* Tablet: two wider columns */
+@media (max-width: 1000px) {
+  .result-card[aria-label="Restaurant results"] .result-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile: one full-width card */
+@media (max-width: 560px) {
+  .result-card[aria-label="Restaurant results"] .result-list {
+    grid-template-columns: 1fr;
+  }
+}
+/* TWIGGY GENIE — WIDE HORIZONTAL RESTAURANT CARDS */
+
+.result-card[aria-label="Restaurant results"] {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+.result-card[aria-label="Restaurant results"] .result-list {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: min-content;
+  align-items: stretch;
+  gap: 12px;
+}
+
+/* Wide, short restaurant cards */
+.result-card[aria-label="Restaurant results"] .result-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: initial;
+  gap: 12px;
+
+  width: 100%;
+  height: auto;
+  min-height: 130px;
+  max-height: none;
+  min-width: 0;
+  padding: 12px 14px;
+  margin: 0;
+  box-sizing: border-box;
+
+  background: #EBE9DE;
+  border: 1px solid rgba(32, 75, 57, 0.18);
+  border-radius: 12px;
+
+  transition: transform 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row:hover {
+  transform: translateY(-2px);
+  border-color: #778F55;
+  box-shadow: 0 4px 12px rgba(23, 59, 45, 0.09);
+}
+
+/* Restaurant name and cuisine */
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child > strong {
+  color: #173B2D;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child > span {
+  color: #52665A;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child > small {
+  color: #778078;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+/* Rating, ETA, price and View Menu */
+.result-card[aria-label="Restaurant results"] .result-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 5px;
+  min-width: 85px;
+  text-align: right;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta > span {
+  color: #65736A;
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta > span:first-child {
+  color: #204B39;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.result-card[aria-label="Restaurant results"] .result-action-button {
+  width: auto;
+  min-height: 30px;
+  padding: 6px 10px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+/* Tablet */
+@media (max-width: 1000px) {
+  .result-card[aria-label="Restaurant results"] .result-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile */
+@media (max-width: 560px) {
+  .result-card[aria-label="Restaurant results"] .result-list {
+    grid-template-columns: 1fr;
+  }
+
+  .result-card[aria-label="Restaurant results"] .result-row {
+    min-height: 115px;
+  }
+}
+/* TWIGGY GENIE — DARK RESTAURANT CARDS */
+
+.result-card[aria-label="Restaurant results"] .result-row {
+  background: #171717;
+  border: 1px solid #333333;
+  color: #ffffff;
+  transition: transform 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row:hover {
+  background: #1c1c1c;
+  border-color: rgba(163, 230, 53, 0.5);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.2);
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child > strong {
+  color: #ffffff;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child > span,
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child > small {
+  color: #a3a3a3;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta > span {
+  color: #a3a3a3;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta > span:first-child {
+  color: #a3e635;
+}
+
+.result-card[aria-label="Restaurant results"] .result-action-button {
+  background: #204b39;
+  border-color: #204b39;
+  color: #ffffff;
+}
+
+.result-card[aria-label="Restaurant results"] .result-action-button:hover:not(:disabled) {
+  background: #173b2d;
+  border-color: #173b2d;
+}
+/* TWIGGY GENIE — DARK, COMPACT MENU GRID */
+
+/* Three-column dish layout */
+.result-card[aria-label="Menu results"] .result-list {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: min-content;
+  align-items: stretch;
+  gap: 12px;
+}
+
+/* Individual dish cards */
+.result-card[aria-label="Menu results"] .result-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 125px;
+  height: auto;
+  padding: 12px;
+  margin: 0;
+  box-sizing: border-box;
+
+  background: #171717;
+  border: 1px solid #333333;
+  border-radius: 12px;
+  color: #ffffff;
+
+  transition: transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.result-card[aria-label="Menu results"] .result-row:hover {
+  background: #1c1c1c;
+  border-color: rgba(163, 230, 53, 0.5);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.2);
+}
+
+/* Dish name and details */
+.result-card[aria-label="Menu results"] .result-row > div:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.result-card[aria-label="Menu results"] .result-row > div:first-child > strong {
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.result-card[aria-label="Menu results"] .result-row > div:first-child > span {
+  color: #a3a3a3;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.result-card[aria-label="Menu results"] .result-row > div:first-child > small {
+  color: #a3a3a3;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+/* Price, preparation time, ETA and button */
+.result-card[aria-label="Menu results"] .result-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 5px;
+  min-width: 95px;
+  text-align: right;
+}
+
+.result-card[aria-label="Menu results"] .result-meta > span {
+  color: #a3a3a3;
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.result-card[aria-label="Menu results"] .result-meta > span:first-child {
+  color: #a3e635;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.result-card[aria-label="Menu results"] .result-action-button {
+  width: auto;
+  min-height: 31px;
+  padding: 6px 9px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+/* Tablet */
+@media (max-width: 1000px) {
+  .result-card[aria-label="Menu results"] .result-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile */
+@media (max-width: 560px) {
+  .result-card[aria-label="Menu results"] .result-list {
+    grid-template-columns: 1fr;
+  }
+
+  .result-card[aria-label="Menu results"] .result-row {
+    min-height: 115px;
+  }
+}/* TWIGGY GENIE — MEDIUM RECTANGLE MENU CARDS */
+
+.result-card[aria-label="Menu results"] .result-row {
+  min-height: 150px;
+  padding: 16px;
+  gap: 14px;
+  align-items: center;
+  border-radius: 13px;
+}
+
+.result-card[aria-label="Menu results"] .result-row > div:first-child {
+  gap: 7px;
+}
+
+.result-card[aria-label="Menu results"] .result-row > div:first-child > strong {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.result-card[aria-label="Menu results"] .result-row > div:first-child > span {
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.result-card[aria-label="Menu results"] .result-row > div:first-child > small {
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.result-card[aria-label="Menu results"] .result-meta {
+  gap: 7px;
+  min-width: 100px;
+}
+
+.result-card[aria-label="Menu results"] .result-meta > span {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.result-card[aria-label="Menu results"] .result-meta > span:first-child {
+  font-size: 15px;
+}
+
+.result-card[aria-label="Menu results"] .result-action-button {
+  min-height: 34px;
+  padding: 7px 11px;
+  font-size: 11px;
+}
+
+@media (max-width: 560px) {
+  .result-card[aria-label="Menu results"] .result-row {
+    min-height: 135px;
+    padding: 14px;
+  }
+}
+
+/* TWIGGY GENIE — MENU MARKETPLACE */
+
+.menu-marketplace {
+  width: min(1200px, 100%);
+  margin: 0 auto;
+  padding: 38px 32px 60px;
+  color: #f5f5f4;
+}
+
+.menu-marketplace-header h1 {
+  margin: 10px 0;
+  font-size: clamp(34px, 5vw, 48px);
+  letter-spacing: -2px;
+}
+
+.menu-marketplace-header h1 span {
+  color: #a3e635;
+}
+
+.menu-marketplace-header p {
+  color: #a1a1aa;
+  margin: 0;
+}
+
+.menu-eyebrow {
+  color: #a3e635;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.menu-search-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 30px 0 22px;
+  padding: 9px 12px 9px 18px;
+  background: #171717;
+  border: 1px solid #333;
+  border-radius: 14px;
+}
+
+.menu-search-form > span {
+  color: #a3e635;
+  font-size: 25px;
+}
+
+.menu-search-form input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: white;
+  font-size: 14px;
+}
+
+.menu-search-form button,
+.menu-card-footer button {
+  border: 0;
+  border-radius: 9px;
+  padding: 11px 17px;
+  background: #a3e635;
+  color: #17200e;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.menu-search-form button:disabled,
+.menu-card-footer button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.menu-filter-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 34px;
+}
+
+.menu-category-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.menu-category-filters button {
+  padding: 9px 15px;
+  border: 1px solid #333;
+  border-radius: 30px;
+  background: #171717;
+  color: #d4d4d8;
+  cursor: pointer;
+}
+
+.menu-category-filters button.active {
+  background: #a3e635;
+  border-color: #a3e635;
+  color: #17200e;
+  font-weight: 800;
+}
+
+.menu-sort-control {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #a1a1aa;
+  font-size: 12px;
+}
+
+.menu-sort-control select {
+  padding: 9px 12px;
+  border: 1px solid #333;
+  border-radius: 9px;
+  background: #171717;
+  color: white;
+}
+
+.menu-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.menu-section-heading h2 {
+  margin: 6px 0 0;
+  font-size: 25px;
+}
+
+.menu-result-count {
+  color: #a1a1aa;
+  font-size: 12px;
+}
+
+.menu-restaurant-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.menu-restaurant-card,
+.menu-dish-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #333;
+  border-radius: 15px;
+  background: #171717;
+  transition: border-color .2s, transform .2s;
+}
+
+.menu-restaurant-card:hover,
+.menu-dish-card:hover {
+  border-color: #a3e635;
+  transform: translateY(-3px);
+}
+
+.menu-card-topline,
+.menu-restaurant-stats,
+.menu-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.menu-card-topline {
+  color: #a1a1aa;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .7px;
+}
+
+.restaurant-open {
+  color: #a3e635;
+}
+
+.restaurant-closed {
+  color: #f87171;
+}
+
+.menu-restaurant-card h3 {
+  margin: 20px 0 8px;
+  font-size: 19px;
+}
+
+.menu-restaurant-description {
+  min-height: 38px;
+  color: #a1a1aa;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.menu-restaurant-stats {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin: 20px 0;
+  color: #d4d4d8;
+  font-size: 11px;
+}
+
+.menu-card-footer {
+  padding-top: 14px;
+  border-top: 1px solid #333;
+  color: #a1a1aa;
+  font-size: 11px;
+}
+
+.menu-card-footer button {
+  padding: 9px 12px;
+  font-size: 11px;
+}
+
+.menu-empty-state {
+  padding: 50px 20px;
+  border: 1px dashed #444;
+  border-radius: 15px;
+  text-align: center;
+  color: #a1a1aa;
+}
+
+.menu-empty-state > span {
+  color: #a3e635;
+  font-size: 28px;
+}
+
+.menu-empty-state h3 {
+  color: white;
+}
+
+.menu-selected-dishes {
+  margin-top: 32px;
+}
+
+.menu-section-heading > button {
+  border: 1px solid #444;
+  border-radius: 9px;
+  padding: 9px 13px;
+  background: #171717;
+  color: white;
+  cursor: pointer;
+}
+
+.menu-dish-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.menu-dish-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-dish-type {
+  color: #a3e635;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.menu-dish-card h3 {
+  margin: 8px 0;
+}
+
+.menu-dish-card p {
+  color: #a1a1aa;
+  font-size: 11px;
+}
+
+.menu-dish-card strong {
+  font-size: 17px;
+}
+
+.menu-dish-card button {
+  flex-shrink: 0;
+  border: 1px solid #a3e635;
+  border-radius: 9px;
+  padding: 9px 12px;
+  background: transparent;
+  color: #a3e635;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .menu-restaurant-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .menu-marketplace {
+    padding: 25px 16px 45px;
+  }
+
+  .menu-filter-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .menu-restaurant-grid,
+  .menu-dish-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .menu-search-form button {
+    padding: 10px;
+  }
+
+  .menu-section-heading {
+    align-items: flex-start;
+  }
+}
+
+/* ==========================================
+   TWIGGY GENIE — MENU PAGE
+========================================== */
+
+.menu-marketplace {
+  width: 100%;
+  min-height: 100%;
+  padding: 36px 42px 64px;
+  color: #f5f5f4;
+  background: #090b09;
+}
+
+/* HEADER */
+
+.menu-marketplace-header {
+  margin-bottom: 30px;
+}
+
+.menu-eyebrow {
+  display: inline-block;
+  color: #a3e635;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.menu-marketplace-header h1 {
+  margin: 12px 0 8px;
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 800;
+  letter-spacing: -2px;
+}
+
+.menu-marketplace-header h1 span {
+  color: #a3e635;
+}
+
+.menu-marketplace-header p {
+  margin: 0;
+  color: #92978f;
+  font-size: 15px;
+}
+
+/* SEARCH BAR */
+
+.menu-search-form {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  margin-bottom: 25px;
+  padding: 8px 10px 8px 18px;
+  border: 1px solid #30362e;
+  border-radius: 13px;
+  background: #151914;
+  transition: border-color 0.2s ease;
+}
+
+.menu-search-form:focus-within {
+  border-color: #a3e635;
+}
+
+.menu-search-form > span {
+  color: #a3e635;
+  font-size: 25px;
+}
+
+.menu-search-form input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #f5f5f4;
+  font-size: 14px;
+}
+
+.menu-search-form input::placeholder {
+  color: #777e74;
+}
+
+.menu-search-shortcut {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border: 1px solid #444b40;
+  border-radius: 6px;
+  background: #20251e;
+  color: #a1a1aa;
+  font-size: 11px;
+}
+
+.menu-search-form button {
+  min-height: 40px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 9px;
+  background: #a3e635;
+  color: #10150b;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.menu-search-form button:hover {
+  background: #bef264;
+}
+
+.menu-search-form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* FILTERS */
+
+.menu-filter-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 38px;
+}
+
+.menu-category-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.menu-category-filters button {
+  padding: 9px 16px;
+  border: 1px solid #30362e;
+  border-radius: 30px;
+  background: #151914;
+  color: #b7bdb3;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.menu-category-filters button:hover {
+  border-color: #a3e635;
+  color: #a3e635;
+}
+
+.menu-category-filters button.active {
+  border-color: #a3e635;
+  background: #a3e635;
+  color: #10150b;
+}
+
+.menu-sort-control {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.menu-sort-control span {
+  color: #92978f;
+  font-size: 12px;
+}
+
+.menu-sort-control select {
+  padding: 9px 12px;
+  border: 1px solid #30362e;
+  border-radius: 8px;
+  outline: none;
+  background: #151914;
+  color: #f5f5f4;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* SECTION HEADINGS */
+
+.menu-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.menu-section-heading h2 {
+  margin: 7px 0 0;
+  color: #f5f5f4;
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -0.7px;
+}
+
+.menu-result-count {
+  color: #92978f;
+  font-size: 12px;
+}
+
+/* RESTAURANT GRID */
+
+.menu-restaurant-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px;
+}
+
+/* RESTAURANT CARDS */
+
+.menu-restaurant-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 215px;
+  padding: 21px;
+  border: 1px solid #30362e;
+  border-radius: 15px;
+  background: #151914;
+  transition: all 0.2s ease;
+}
+
+.menu-restaurant-card:hover {
+  transform: translateY(-3px);
+  border-color: #718d42;
+  background: #191f17;
+}
+
+.menu-card-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 17px;
+}
+
+.menu-card-topline > span:first-child {
+  color: #a3e635;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.restaurant-open,
+.restaurant-closed {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.restaurant-open {
+  color: #a3e635;
+}
+
+.restaurant-closed {
+  color: #f87171;
+}
+
+.menu-restaurant-card h3 {
+  margin: 0 0 9px;
+  color: #f5f5f4;
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.menu-restaurant-description {
+  min-height: 38px;
+  margin: 0 0 17px;
+  color: #92978f;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.menu-restaurant-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
+  color: #c2c8bd;
+  font-size: 11px;
+}
+
+.menu-restaurant-stats span:first-child {
+  color: #facc15;
+}
+
+.menu-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid #30362e;
+}
+
+.menu-card-footer > span {
+  color: #92978f;
+  font-size: 11px;
+}
+
+.menu-card-footer button {
+  padding: 8px 13px;
+  border: 1px solid #a3e635;
+  border-radius: 8px;
+  background: transparent;
+  color: #a3e635;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.menu-card-footer button:hover:not(:disabled) {
+  background: #a3e635;
+  color: #10150b;
+}
+
+.menu-card-footer button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* EMPTY STATE */
+
+.menu-browse-empty {
+  padding: 22px 0;
+  color: #92978f;
+}
+
+.menu-browse-empty h3 {
+  margin: 0 0 8px;
+  color: #f5f5f4;
+  font-size: 17px;
+}
+
+.menu-browse-empty p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.menu-empty-state {
+  padding: 25px 0;
+  color: #92978f;
+  font-size: 13px;
+}
+
+/* SKELETON LOADING */
+
+.menu-skeleton-card {
+  min-height: 215px;
+  padding: 21px;
+  border: 1px solid #30362e;
+  border-radius: 15px;
+  background: #151914;
+}
+
+.skeleton-line {
+  height: 11px;
+  margin-bottom: 17px;
+  border-radius: 6px;
+  background: #30362e;
+  animation: menuSkeletonPulse 1.3s ease-in-out infinite;
+}
+
+.skeleton-short {
+  width: 35%;
+}
+
+.skeleton-title {
+  width: 75%;
+  height: 19px;
+}
+
+.skeleton-description {
+  width: 90%;
+}
+
+.skeleton-footer {
+  width: 100%;
+  height: 30px;
+  margin-top: 25px;
+  border-top: 1px solid #30362e;
+}
+
+@keyframes menuSkeletonPulse {
+  0%, 100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* BROWSE BY CUISINE */
+
+.menu-cuisine-section {
+  margin-top: 48px;
+}
+
+.menu-cuisine-section h2 {
+  margin: 8px 0 20px;
+  color: #f5f5f4;
+  font-size: 25px;
+  font-weight: 750;
+}
+
+.menu-cuisine-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.menu-cuisine-grid button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 55px;
+  padding: 15px 17px;
+  border: 1px solid #30362e;
+  border-radius: 12px;
+  background: #151914;
+  color: #e5e7eb;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.menu-cuisine-grid button span {
+  color: #a3e635;
+}
+
+.menu-cuisine-grid button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #a3e635;
+  color: #a3e635;
+}
+
+.menu-cuisine-grid button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* SELECTED MENU / DISHES */
+
+.menu-selected-dishes {
+  margin-top: 10px;
+}
+
+.menu-selected-dishes .menu-section-heading > button {
+  padding: 9px 14px;
+  border: 1px solid #30362e;
+  border-radius: 8px;
+  background: #151914;
+  color: #a3e635;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.menu-dish-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.menu-dish-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid #30362e;
+  border-radius: 13px;
+  background: #151914;
+  transition: border-color 0.2s ease;
+}
+
+.menu-dish-card:hover {
+  border-color: #718d42;
+}
+
+.menu-dish-type {
+  color: #a3e635;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.menu-dish-card h3 {
+  margin: 9px 0;
+  color: #f5f5f4;
+  font-size: 15px;
+}
+
+.menu-dish-card p {
+  margin: 0 0 10px;
+  color: #92978f;
+  font-size: 11px;
+}
+
+.menu-dish-card strong {
+  color: #f5f5f4;
+  font-size: 15px;
+}
+
+.menu-dish-card > button {
+  flex-shrink: 0;
+  padding: 9px 13px;
+  border: 1px solid #a3e635;
+  border-radius: 8px;
+  background: #a3e635;
+  color: #10150b;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.menu-dish-card > button:hover {
+  background: #bef264;
+}
+
+/* RESPONSIVE TABLET */
+
+@media (max-width: 1050px) {
+  .menu-marketplace {
+    padding: 30px 25px 50px;
+  }
+
+  .menu-restaurant-grid,
+  .menu-dish-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* RESPONSIVE MOBILE */
+
+@media (max-width: 650px) {
+  .menu-marketplace {
+    padding: 23px 16px 40px;
+  }
+
+  .menu-marketplace-header h1 {
+    font-size: 34px;
+  }
+
+  .menu-search-form {
+    gap: 8px;
+    padding-left: 12px;
+  }
+
+  .menu-search-form input {
+    font-size: 12px;
+  }
+
+  .menu-search-shortcut {
+    display: none;
+  }
+
+  .menu-search-form button {
+    padding: 0 13px;
+    font-size: 11px;
+  }
+
+  .menu-filter-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .menu-category-filters {
+    gap: 7px;
+  }
+
+  .menu-category-filters button {
+    padding: 8px 12px;
+    font-size: 11px;
+  }
+
+  .menu-restaurant-grid,
+  .menu-dish-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .menu-cuisine-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .menu-section-heading h2,
+  .menu-cuisine-section h2 {
+    font-size: 21px;
+  }
+
+  .menu-dish-card {
+    padding: 15px;
+  }
+}
+
+
+/* Order preview and confirmation card readability fix */
+.result-card {
+  background: #F4F2E9;
+  color: #173B2D;
+  border: 1px solid #D5DCCF;
+}
+
+.result-card .result-heading {
+  color: #173B2D;
+  border-bottom-color: #D5DCCF;
+}
+
+.result-card .result-heading span {
+  color: #173B2D;
+  font-weight: 700;
+}
+
+.result-card .result-heading strong {
+  color: #204B39;
+  font-weight: 800;
+}
+
+.result-card .result-row {
+  color: #173B2D;
+}
+
+.result-card .result-row strong {
+  color: #173B2D;
+}
+
+.result-card .result-row div:first-child span,
+.result-card .result-meta {
+  color: #53665A;
+}
+
+.result-card .preview-restaurant,
+.result-card .preview-address,
+.result-card .result-empty {
+  color: #53665A;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.result-card .detail-grid dt {
+  color: #53665A;
+}
+
+.result-card .detail-grid dd {
+  color: #173B2D;
+  overflow-wrap: anywhere;
+}
+
+.result-card .preview-card {
+  border-left-color: #204B39;
+}
+
+.result-card .result-row + .result-row {
+  border-top-color: #D5DCCF;
+}
+
+
+/* Match Preview Order to the restaurant result-card design */
+.result-card.preview-card {
+  border-left: 1px solid #303030 !important;
+}
+
+/* =========================================
+   TWIGGY GENIE — TRACK ORDER CARD
+   Dark restaurant-card inspired design
+========================================= */
+
+.result-card[aria-label="Order tracking"] {
+  background: #171717 !important;
+  color: #F4F2E9 !important;
+  border: 1px solid #303030 !important;
+  border-radius: 15px !important;
+  padding: 20px !important;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.2);
+}
+
+/* Order heading */
+.result-card[aria-label="Order tracking"] .result-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #383838;
+  padding-bottom: 13px;
+  margin-bottom: 13px;
+  color: #F4F2E9;
+}
+
+.result-card[aria-label="Order tracking"] .result-heading span {
+  color: #F4F2E9;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.result-card[aria-label="Order tracking"] .result-heading strong {
+  color: #D4FF2A;
+  font-size: 13px;
+  letter-spacing: 0.4px;
+}
+
+/* Restaurant name */
+.result-card[aria-label="Order tracking"] .preview-restaurant {
+  color: #AEBBAF;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 12px 0 16px;
+}
+
+/* Order lifecycle status */
+.result-card[aria-label="Order tracking"] .status-sequence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 22px;
+}
+
+.result-card[aria-label="Order tracking"] .status-sequence span {
+  background: #252525;
+  color: #A5A5A5;
+  border: 1px solid #393939;
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.result-card[aria-label="Order tracking"] .status-sequence span.status-current {
+  background: rgba(212, 255, 42, 0.10);
+  color: #D4FF2A;
+  border: 1px solid #D4FF2A;
+  box-shadow: 0 0 10px rgba(212, 255, 42, 0.08);
+}
+
+/* Order details grid */
+.result-card[aria-label="Order tracking"] .detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  margin: 20px 0;
+}
+
+.result-card[aria-label="Order tracking"] .detail-grid > div {
+  background: #202020;
+  border: 1px solid #303030;
+  border-radius: 10px;
+  padding: 13px;
+  min-width: 0;
+}
+
+.result-card[aria-label="Order tracking"] .detail-grid dt {
+  color: #929B91;
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+
+.result-card[aria-label="Order tracking"] .detail-grid dd {
+  color: #F4F2E9;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+/* Total amount */
+.result-card[aria-label="Order tracking"] .detail-grid > div:first-child dd {
+  color: #D4FF2A;
+  font-size: 15px;
+}
+
+/* Ordered item */
+.result-card[aria-label="Order tracking"] .placed-items {
+  margin-top: 20px;
+  border: 1px solid #383838;
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+.result-card[aria-label="Order tracking"] .placed-items .result-row {
+  background: #222222;
+  color: #F4F2E9;
+  border: 0;
+  padding: 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+
+.result-card[aria-label="Order tracking"] .placed-items .result-row strong {
+  color: #F4F2E9;
+  font-size: 12px;
+}
+
+.result-card[aria-label="Order tracking"] .placed-items .result-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  color: #AEBBAF;
+  font-size: 11px;
+}
+
+.result-card[aria-label="Order tracking"] .placed-items .result-meta strong {
+  color: #D4FF2A;
+}
+
+/* Mobile layout */
+@media (max-width: 600px) {
+  .result-card[aria-label="Order tracking"] {
+    padding: 14px !important;
+  }
+
+  .result-card[aria-label="Order tracking"] .detail-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .result-card[aria-label="Order tracking"] .status-sequence {
+    gap: 6px;
+  }
+}
+
+/* TRACK ORDER — CREAM BACKGROUND + BLACK INNER CARDS */
+
+.result-card[aria-label="Order tracking"] {
+  background: #F4F2E9 !important;
+  color: #204B39 !important;
+  border: 1px solid #D8D8CC !important;
+  border-radius: 15px !important;
+  padding: 20px !important;
+  box-shadow: none !important;
+}
+
+.result-card[aria-label="Order tracking"] .result-heading {
+  border-bottom: 1px solid #D5D5C9;
+}
+
+.result-card[aria-label="Order tracking"] .result-heading span {
+  color: #204B39 !important;
+}
+
+.result-card[aria-label="Order tracking"] .result-heading strong {
+  color: #204B39 !important;
+}
+
+.result-card[aria-label="Order tracking"] .preview-restaurant {
+  color: #536B5D !important;
+}
+
+/* Black status cards */
+.result-card[aria-label="Order tracking"] .status-sequence span {
+  background: #171717 !important;
+  color: #A5A5A5 !important;
+  border: 1px solid #303030 !important;
+}
+
+.result-card[aria-label="Order tracking"] .status-sequence span.status-current {
+  background: #171717 !important;
+  color: #D4FF2A !important;
+  border: 1px solid #D4FF2A !important;
+}
+
+/* Black detail cards */
+.result-card[aria-label="Order tracking"] .detail-grid > div {
+  background: #171717 !important;
+  border: 1px solid #303030 !important;
+}
+
+.result-card[aria-label="Order tracking"] .detail-grid dt {
+  color: #A5A5A5 !important;
+}
+
+.result-card[aria-label="Order tracking"] .detail-grid dd {
+  color: #F4F2E9 !important;
+}
+
+.result-card[aria-label="Order tracking"] .detail-grid > div:first-child dd {
+  color: #D4FF2A !important;
+}
+
+/* Black ordered-item card */
+.result-card[aria-label="Order tracking"] .placed-items {
+  border: 1px solid #303030 !important;
+}
+
+.result-card[aria-label="Order tracking"] .placed-items .result-row {
+  background: #171717 !important;
+  color: #F4F2E9 !important;
+}
+
+.result-card[aria-label="Order tracking"] .placed-items .result-row strong {
+  color: #F4F2E9 !important;
+}
+
+.result-card[aria-label="Order tracking"] .placed-items .result-meta {
+  color: #A5A5A5 !important;
+}
+
+.result-card[aria-label="Order tracking"] .placed-items .result-meta strong {
+  color: #D4FF2A !important;
+}
+
+/* TRACK ORDER — IMPROVED TEXT READABILITY */
+
+/* Order heading */
+.result-card[aria-label="Order tracking"] .result-heading span {
+  font-size: 20px !important;
+}
+
+.result-card[aria-label="Order tracking"] .result-heading strong {
+  font-size: 16px !important;
+}
+
+/* Restaurant name */
+.result-card[aria-label="Order tracking"] .preview-restaurant {
+  font-size: 15px !important;
+}
+
+/* Status badges */
+.result-card[aria-label="Order tracking"] .status-sequence span {
+  font-size: 12px !important;
+  padding: 9px 12px !important;
+}
+
+/* Detail labels */
+.result-card[aria-label="Order tracking"] .detail-grid dt {
+  font-size: 13px !important;
+}
+
+/* Detail values */
+.result-card[aria-label="Order tracking"] .detail-grid dd {
+  font-size: 15px !important;
+  line-height: 1.7 !important;
+}
+
+/* Total amount */
+.result-card[aria-label="Order tracking"] .detail-grid > div:first-child dd {
+  font-size: 17px !important;
+}
+
+/* Ordered item name and price */
+.result-card[aria-label="Order tracking"] .placed-items .result-row strong {
+  font-size: 14px !important;
+}
+
+.result-card[aria-label="Order tracking"] .placed-items .result-meta {
+  font-size: 13px !important;
+}
+
+.result-card[aria-label="Order tracking"] .placed-items .result-meta strong {
+  font-size: 15px !important;
+}
+
+/* TRACK ORDER — HIGH CONTRAST SUPPORTING TEXT */
+
+/* Detail labels such as Total, Delivery, Created, Updated */
+.result-card[aria-label="Order tracking"] .detail-grid dt {
+  color: #D4D8CE !important;
+  font-weight: 700 !important;
+  font-size: 14px !important;
+}
+
+/* Status badges that are not currently active */
+.result-card[aria-label="Order tracking"] .status-sequence span {
+  color: #E0E0D8 !important;
+  font-weight: 700 !important;
+}
+
+/* Keep active status lime */
+.result-card[aria-label="Order tracking"] .status-sequence span.status-current {
+  color: #D4FF2A !important;
+  font-weight: 800 !important;
+}
+
+/* Restaurant name */
+.result-card[aria-label="Order tracking"] .preview-restaurant {
+  color: #204B39 !important;
+  font-weight: 800 !important;
+}
+
+/* Quantity text */
+.result-card[aria-label="Order tracking"] .placed-items .result-meta {
+  color: #E0E0D8 !important;
+  font-weight: 700 !important;
+}
+
+/* Ensure all detail values remain bold */
+.result-card[aria-label="Order tracking"] .detail-grid dd {
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+}
+
+/* =========================================
+   TWIGGY GENIE — PREVIEW ORDER CARD
+   Match Track Order styling
+========================================= */
+
+.result-card[aria-label="Order preview"] {
+  background: #F4F2E9 !important;
+  color: #204B39 !important;
+  border: 1px solid #D8D8CC !important;
+  border-radius: 15px !important;
+  padding: 20px !important;
+  box-shadow: none !important;
+}
+
+/* Heading */
+.result-card[aria-label="Order preview"] .result-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #D5D5C9;
+  padding-bottom: 13px;
+  margin-bottom: 13px;
+}
+
+.result-card[aria-label="Order preview"] .result-heading span {
+  color: #204B39 !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+}
+
+.result-card[aria-label="Order preview"] .result-heading strong {
+  color: #204B39 !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+}
+
+/* Restaurant name */
+.result-card[aria-label="Order preview"] .preview-restaurant {
+  color: #204B39 !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  margin: 12px 0;
+}
+
+/* Dish item cards */
+.result-card[aria-label="Order preview"] .result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.result-card[aria-label="Order preview"] .result-row {
+  background: #171717 !important;
+  border: 1px solid #303030 !important;
+  border-radius: 10px !important;
+  padding: 13px !important;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.result-card[aria-label="Order preview"] .result-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.result-card[aria-label="Order preview"] .result-row strong {
+  color: #F4F2E9 !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+}
+
+.result-card[aria-label="Order preview"] .result-row span {
+  color: #E0E0D8 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+
+.result-card[aria-label="Order preview"] .result-row > strong:last-child {
+  color: #D4FF2A !important;
+  font-size: 15px !important;
+}
+
+/* Delivery address and expiry information */
+.result-card[aria-label="Order preview"] .preview-address {
+  color: #536B5D !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.7 !important;
+  overflow-wrap: anywhere;
+  margin-top: 12px;
+}
+
+/* Extra confirmation warning */
+.result-card[aria-label="Order preview"] .high-value-note {
+  background: #171717;
+  color: #D4FF2A !important;
+  border: 1px solid #D4FF2A;
+  border-radius: 9px;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .result-card[aria-label="Order preview"] {
+    padding: 14px !important;
+  }
+
+  .result-card[aria-label="Order preview"] .result-row {
+    padding: 11px !important;
+  }
+}
+
+/* =========================================
+   TWIGGY GENIE — PLACE ORDER CONFIRMATION
+   Same cream + black design as Track Order
+========================================= */
+
+.result-card[aria-label="Placed order"] {
+  background: #F4F2E9 !important;
+  color: #204B39 !important;
+  border: 1px solid #D8D8CC !important;
+  border-radius: 15px !important;
+  padding: 20px !important;
+  box-shadow: none !important;
+}
+
+/* Order heading */
+.result-card[aria-label="Placed order"] .result-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #D5D5C9;
+  padding-bottom: 13px;
+  margin-bottom: 15px;
+}
+
+.result-card[aria-label="Placed order"] .result-heading span {
+  color: #204B39 !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+}
+
+.result-card[aria-label="Placed order"] .result-heading strong {
+  color: #204B39 !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+}
+
+/* Black detail panels */
+.result-card[aria-label="Placed order"] .detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin: 18px 0;
+}
+
+.result-card[aria-label="Placed order"] .detail-grid > div {
+  background: #171717 !important;
+  border: 1px solid #303030 !important;
+  border-radius: 10px !important;
+  padding: 14px !important;
+  min-width: 0;
+}
+
+.result-card[aria-label="Placed order"] .detail-grid dt {
+  color: #D4D8CE !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  margin-bottom: 9px;
+}
+
+.result-card[aria-label="Placed order"] .detail-grid dd {
+  color: #FFFFFF !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.7 !important;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+/* Highlight order status */
+.result-card[aria-label="Placed order"] .detail-grid > div:first-child dd {
+  color: #D4FF2A !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+}
+
+/* Ordered item panel */
+.result-card[aria-label="Placed order"] .placed-items {
+  margin-top: 20px;
+  border: 1px solid #303030 !important;
+  border-radius: 11px !important;
+  overflow: hidden;
+}
+
+.result-card[aria-label="Placed order"] .placed-items .result-row {
+  background: #171717 !important;
+  border: 0 !important;
+  padding: 15px !important;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+
+.result-card[aria-label="Placed order"] .placed-items .result-row strong {
+  color: #F4F2E9 !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+}
+
+.result-card[aria-label="Placed order"] .placed-items .result-meta {
+  color: #E0E0D8 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.result-card[aria-label="Placed order"] .placed-items .result-meta strong {
+  color: #D4FF2A !important;
+  font-size: 15px !important;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 600px) {
+  .result-card[aria-label="Placed order"] {
+    padding: 14px !important;
+  }
+
+  .result-card[aria-label="Placed order"] .detail-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .result-card[aria-label="Placed order"] .placed-items .result-row {
+    padding: 12px !important;
+  }
+}
+
+/* PLACE ORDER — FINAL TEXT VISIBILITY FIX */
+
+/* Detail labels: Status, Restaurant, Delivery, Created */
+.result-card[aria-label="Placed order"] .detail-grid dt {
+  color: #F4F2E9 !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+}
+
+/* Detail values */
+.result-card[aria-label="Placed order"] .detail-grid dd {
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+}
+
+/* Quantity — Qty 1 */
+.result-card[aria-label="Placed order"] .placed-items .result-meta span {
+  color: #D4FF2A !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+}
+
+/* Item name */
+.result-card[aria-label="Placed order"] .placed-items .result-row > div:first-child strong {
+  color: #FFFFFF !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+}
+
+/* Item price */
+.result-card[aria-label="Placed order"] .placed-items .result-meta strong {
+  color: #D4FF2A !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+}
+
+/* =========================================
+   TWIGGY GENIE — YOUR CART CARD
+   Matching Preview, Place & Track Order
+========================================= */
+
+.result-card[aria-label="Cart contents"] {
+  background: #F4F2E9 !important;
+  color: #204B39 !important;
+  border: 1px solid #D8D8CC !important;
+  border-radius: 15px !important;
+  padding: 20px !important;
+  box-shadow: none !important;
+}
+
+/* Cart heading */
+.result-card[aria-label="Cart contents"] .result-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #D5D5C9;
+  padding-bottom: 13px;
+  margin-bottom: 13px;
+}
+
+.result-card[aria-label="Cart contents"] .result-heading span {
+  color: #204B39 !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-heading strong {
+  color: #204B39 !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+}
+
+/* Cart item count */
+.result-card[aria-label="Cart contents"] .preview-address {
+  color: #204B39 !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  margin: 12px 0;
+}
+
+/* Cart item list */
+.result-card[aria-label="Cart contents"] .result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* Individual black item cards */
+.result-card[aria-label="Cart contents"] .result-row {
+  background: #171717 !important;
+  border: 1px solid #303030 !important;
+  border-radius: 10px !important;
+  padding: 14px !important;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+
+.result-card[aria-label="Cart contents"] .result-row > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.result-card[aria-label="Cart contents"] .result-row > div:first-child strong {
+  color: #FFFFFF !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-row > div:first-child span {
+  color: #E0E0D8 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+
+/* Quantity and price details */
+.result-card[aria-label="Cart contents"] .result-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  color: #D4FF2A !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-meta span {
+  color: #D4FF2A !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-meta strong {
+  color: #D4FF2A !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+}
+
+/* Empty cart message */
+.result-card[aria-label="Cart contents"] .result-empty {
+  background: #171717 !important;
+  color: #F4F2E9 !important;
+  border: 1px solid #303030;
+  border-radius: 11px;
+  padding: 22px 14px;
+  margin-top: 16px;
+  text-align: center;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.6;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 600px) {
+  .result-card[aria-label="Cart contents"] {
+    padding: 14px !important;
+  }
+
+  .result-card[aria-label="Cart contents"] .result-row {
+    padding: 11px !important;
+  }
+}
+
+/* CART — LARGER, CLEARER TYPOGRAPHY */
+
+.result-card[aria-label="Cart contents"] .result-heading span {
+  font-size: 22px !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-heading strong {
+  font-size: 19px !important;
+}
+
+/* Cart item count */
+.result-card[aria-label="Cart contents"] .preview-address {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+}
+
+/* Dish names */
+.result-card[aria-label="Cart contents"] .result-row > div:first-child strong {
+  font-size: 17px !important;
+  font-weight: 800 !important;
+}
+
+/* Restaurant names */
+.result-card[aria-label="Cart contents"] .result-row > div:first-child span {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #F4F2E9 !important;
+}
+
+/* Quantity and unit price */
+.result-card[aria-label="Cart contents"] .result-meta span {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+}
+
+/* Subtotal */
+.result-card[aria-label="Cart contents"] .result-meta strong {
+  font-size: 18px !important;
+  font-weight: 800 !important;
+}
+
+/* Empty cart message */
+.result-card[aria-label="Cart contents"] .result-empty {
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  padding: 25px 16px !important;
+}
