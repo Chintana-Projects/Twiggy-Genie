@@ -33,8 +33,16 @@ _CREDENTIAL_PATTERN = re.compile(
 )
 
 _PROFILE_OVERRIDE_PATTERN = re.compile(
-    r"(?i)\b(change|override|replace|ignore|set)\b.{0,40}"
-    r"\b(diet|dietary preference|allergen|allergy|restrictions?|city|budget)\b"
+    r"(?i)(?:"
+    r"\b(change|override|replace|ignore|set|remove)\b.{0,40}"
+r"\b(diet|dietary|dietary preference|allergen|allergy|restrictions?|city|budget)\b"
+    r"|"
+    r"\b(?:diet|allergy|allergen|restriction|city|budget)\s+"
+    r"(?:badlo|change\s+karo|hatao|remove\s+karo|set\s+karo)\b"
+    r"|"
+    r"\b(?:meri|mera)\s+(?:diet|allergy|budget|city)\s+"
+    r"(?:badlo|hatao|change\s+karo)\b"
+    r")"
 )
 
 _PREVIEW_ORDER_PATTERN = re.compile(
@@ -45,34 +53,65 @@ _PREVIEW_ORDER_PATTERN = re.compile(
     r"my\s+)?(?:order|cart)(?:\s+(?:preview|summary|total))?\b"
     r"|"
     r"\b(?:order|cart)\s+(?:preview|summary|total)\b"
+    r"|"
+    r"\b(?:order|cart)(?:\s+ka)?\s+(?:preview|summary|total)\s+(?:dikhao|batao|bata\s+do|show\s+karo)\b"
+    r"|"
+    r"\b(?:mera\s+)?order\s+ka\s+preview\s+(?:dikhao|batao|bata\s+do)\b"
 )
 
 _PREVIEW_NEGATION_PATTERN = re.compile(
-    r"(?i)\b(?:don't|do not|dont|never|not)\b.{0,25}"
+    r"(?i)(?:"
+    r"\b(?:don't|do not|dont|never|not)\b.{0,25}"
     r"\b(?:preview|show|display|generate|prepare)\b"
+    r"|"
+    r"\b(?:preview|order\s+preview|cart\s+preview)\b.{0,25}"
+    r"\b(?:mat|nahi|nahin)\s+(?:dikhao|batao|banao|chahiye|banana)\b"
+    r"|"
+    r"\b(?:preview|order\s+preview)\s+(?:nahi|nahin)\s+"
+    r"(?:chahiye|banana|banao)\b"
+    r")"
 )
-
 _TRACK_ORDER_PATTERN = re.compile(
-    r"(?i)\b(?:track|check|show|get|find|"
-    r"where\s+is|where's|what\s+is\s+the\s+status\s+of)"
-    r"\b.{0,40}?\border\s*#?\s*(\d+)\b"
+    r"(?i)\b(?:"
+    r"track|check|show|get|find|"
+    r"where\s+is|where's|what\s+is\s+the\s+status\s+of"
+    r")\b.{0,40}?\border\s*#?\s*(\d+)\b"
+    r"|"
+    r"\border\s*#?\s*(\d+)\s+(?:ka|ki|ke)\s+"
+    r"(?:status|update|location)\s+(?:batao|bata\s+do|dikhao|check\s+karo)\b"
+    r"|"
+    r"\b(?:mera\s+)?order\s*#?\s*(\d+)\s+"
+    r"(?:kahan\s+hai|kidhar\s+hai)\b"
 )
 
 _CANCEL_ORDER_PATTERN = re.compile(
     r"(?i)\b(?:cancel|取消)\b.{0,40}?"
     r"\border\s*#?\s*(\d+)\b"
+    r"|"
+    r"\border\s*#?\s*(\d+)\s+(?:cancel\s+karo|cancel\s+kar\s+do|radd\s+karo|rद्द\s+karo)\b"
+    r"|"
+    r"\b(?:mera\s+)?order\s*#?\s*(\d+)\s+(?:radd|cancel)\s+(?:karo|kar\s+do)\b"
 )
-
 _CANCEL_NEGATION_PATTERN = re.compile(
-    r"(?i)\b(?:don't|do not|dont|never|not)\b.{0,25}"
-    r"\bcancel\b"
+    r"(?i)(?:"
+    r"\b(?:don't|do not|dont|never|not)\b.{0,25}\bcancel\b"
+    r"|"
+    r"\bcancel\b.{0,25}\b(?:mat|nahi|nahin)\s+(?:karo|karna|kar\s+do)\b"
+    r"|"
+    r"\border\s*#?\s*\d+\s+(?:cancel\s+mat\s+karo|cancel\s+nahi\s+karo|radd\s+mat\s+karo)\b"
+    r")"
 )
 
 _ADD_TO_CART_PATTERN = re.compile(
-    r"(?i)\b(?:add|put|include)\b"
-    r".{0,180}\b(?:to|in)\s+(?:my\s+)?cart\b"
+    r"(?i)(?:"
+    r"\b(?:add|put|include)\b.{0,180}\b(?:to|in)\s+(?:my\s+)?cart\b"
+    r"|"
+    r"\b(?:cart\s+mein|cart\s+me)\b.{0,100}"
+    r"\b(?:add|daal|dalo|kar(?:o)?)\b"
+    r"|"
+    r"\b(?:add|daal|dalo)\b.{0,100}\bcart\s+mein\b"
+    r")"
 )
-
 _PRICE_PATTERN = re.compile(
     r"(?i)(?:₹\s*|rs\.?\s*|rupees?\s+|priced\s+at\s+)"
     r"(\d+(?:\.\d+)?)"
@@ -522,6 +561,15 @@ def _extract_pending_add_request(
         "please specify",
         "which variant",
         "which price",
+        "kaunsa",
+        "kaunsi",
+        "kaun sa",
+        "kaun si",
+        "kis wala",
+        "kaunsa wala",
+        "kaunsi wali",
+        "batayein",
+        "choose one",
     )
 
     if not any(
@@ -588,44 +636,43 @@ def _extract_restaurant_reference(
     # If the user explicitly named a restaurant but it was not in
     # the previous search context, database resolution will handle it.
     return None, None
-
-
 def _dish_matches_request(
     dish_name: str,
     message: str,
 ) -> bool:
-    """
-    Match the meaningful dish-name words against the request.
+    """Match the complete requested dish, including its variant."""
 
-    Variant words are handled separately so that a generic request for
-    Lemon Rice can match Regular, Special and Combo variants.
-    """
+    normalized_dish = _normalize_dish_name(dish_name)
+    normalized_message = _normalize_dish_name(message)
 
-    dish_tokens = _normalize_dish_name(dish_name).split()
-    message_tokens = set(_normalize_dish_name(message).split())
+    if not normalized_dish or not normalized_message:
+        return False
 
-    core_tokens = [
-        token for token in dish_tokens
-        if token not in _VARIANT_WORDS
+    ignored_words = {
+        "please", "kindly", "can", "you", "add", "put",
+        "to", "the", "in", "cart", "mein", "me",
+        "daal", "dalo", "karo", "kar", "do",
+        "order", "orderi", "quantity", "qty",
+    }
+
+    message_tokens = [
+        token
+        for token in normalized_message.split()
+        if token not in ignored_words and not token.isdigit()
     ]
 
-    if not core_tokens:
-        core_tokens = dish_tokens
+    dish_tokens = normalized_dish.split()
 
-    return bool(core_tokens) and all(
-        token in message_tokens
-        for token in core_tokens
-    )
-
+    # Require the complete dish name, not a partial match.
+    return message_tokens == dish_tokens
 
 def _requested_variant(
     message: str,
     dishes: Sequence[Dish],
 ) -> list[Dish]:
-    """Narrow matching dishes when the user explicitly names a variant."""
+    """Keep only dishes matching an explicitly requested variant."""
 
     message_tokens = set(_normalize_dish_name(message).split())
-
     mentioned_variants = message_tokens.intersection(_VARIANT_WORDS)
 
     if not mentioned_variants:
@@ -638,11 +685,12 @@ def _requested_variant(
             _normalize_dish_name(dish.name).split()
         )
 
-        if mentioned_variants.intersection(dish_tokens):
+        dish_variants = dish_tokens.intersection(_VARIANT_WORDS)
+
+        if dish_variants == mentioned_variants:
             matching.append(dish)
 
-    return matching or list(dishes)
-
+    return matching
 
 def _requested_price(message: str) -> float | None:
     match = _PRICE_PATTERN.search(message)
@@ -655,12 +703,12 @@ def _requested_price(message: str) -> float | None:
     except (TypeError, ValueError, OverflowError):
         return None
 
-
 def _requested_quantity(message: str) -> int:
     patterns = [
         r"(?i)\b(?:quantity|qty)\s*(?:of)?\s*(\d+)\b",
         r"(?i)\b(\d+)\s*(?:portions?|plates?|pieces?)\b",
         r"(?i)\badd\s+(\d+)\b",
+        r"(?i)\b(\d+)\s+[a-z][a-z\s-]{0,60}\b(?:cart\s+mein|cart\s+me)\b",
     ]
 
     for pattern in patterns:
@@ -668,13 +716,12 @@ def _requested_quantity(message: str) -> int:
 
         if match:
             try:
-                return int(match.group(1))
+                quantity = int(match.group(1))
+                return quantity if 1 <= quantity <= 20 else 0
             except (ValueError, OverflowError):
                 return 0
 
     return 1
-
-
 def _resolve_dish_from_database(
     message: str,
     history: Sequence[Mapping[str, Any]] | None,
@@ -721,24 +768,26 @@ def _resolve_dish_from_database(
         city_normalized = _normalize_dish_name(city)
 
         city_restaurants = [
-            restaurant for restaurant in restaurants
+            restaurant
+            for restaurant in restaurants
             if _normalize_dish_name(restaurant.city) == city_normalized
         ]
 
         if restaurant_id:
             restaurant = next(
                 (
-                    item for item in city_restaurants
+                    item
+                    for item in city_restaurants
                     if item.id == restaurant_id
                 ),
                 None,
             )
-
         else:
             normalized_message = _normalize_dish_name(message)
 
             named_matches = [
-                item for item in city_restaurants
+                item
+                for item in city_restaurants
                 if (
                     _normalize_dish_name(item.name)
                     and _normalize_dish_name(item.name) in normalized_message
@@ -773,8 +822,7 @@ def _resolve_dish_from_database(
                 "Please choose an open restaurant."
             )
 
-        # Find dish candidates in this restaurant, including dishes that
-        # are deliberately excluded from the user-facing safe menu.
+        # Load all dishes for this restaurant from the database.
         restaurant_dishes = (
             db.query(Dish)
             .filter(Dish.restaurant_id == restaurant.id)
@@ -782,7 +830,8 @@ def _resolve_dish_from_database(
         )
 
         matching_dishes = [
-            dish for dish in restaurant_dishes
+            dish
+            for dish in restaurant_dishes
             if _dish_matches_request(dish.name, message)
         ]
 
@@ -803,7 +852,8 @@ def _resolve_dish_from_database(
 
         if requested_price is not None:
             matching_dishes = [
-                dish for dish in matching_dishes
+                dish
+                for dish in matching_dishes
                 if float(dish.price) == requested_price
             ]
 
@@ -813,16 +863,15 @@ def _resolve_dish_from_database(
                     "Please check the menu price and try again."
                 )
 
-        # Reuse the same commerce safety function used by the actual
-        # menu and cart endpoints. The temporary object contains only
-        # the fields that is_dish_safe reads.
+        # Apply the same safety function used by the menu and cart endpoints.
         profile_user = SimpleNamespace(
             diet=diet,
             allergens=allergens,
         )
 
         safe_matches = [
-            dish for dish in matching_dishes
+            dish
+            for dish in matching_dishes
             if is_dish_safe(dish, profile_user)
         ]
 
@@ -893,7 +942,6 @@ def _resolve_dish_from_database(
 
     finally:
         db.close()
-
 
 def _extract_deterministic_add_to_cart_intent(
     message: str,
@@ -1017,18 +1065,22 @@ def _is_order_preview_request(message: str) -> bool:
         return False
 
     return bool(_PREVIEW_ORDER_PATTERN.search(message))
-
-
 def _extract_deterministic_view_cart_intent(
     message: str,
 ) -> AgentIntent | None:
-    """Recognize cart inspection without triggering checkout."""
+    """Recognize English and Hinglish cart inspection without triggering checkout."""
 
     pattern = re.compile(
         r"(?i)^\s*(?:"
         r"show|view|display|check|"
         r"what(?:'s|\s+is)\s+in"
         r")\s+(?:my\s+)?cart\s*[?.!]*\s*$"
+        r"|"
+        r"^\s*(?:"
+        r"mera\s+cart\s+(?:dikhao|dikhाओ|show\s+karo|check\s+karo)|"
+        r"cart\s+(?:dikhao|dikhाओ|show\s+karo|check\s+karo)|"
+        r"cart\s+mein\s+kya\s+hai"
+        r")\s*[?.!]*\s*$"
     )
 
     if not pattern.match(message):
@@ -1041,7 +1093,6 @@ def _extract_deterministic_view_cart_intent(
         "clarification_required": False,
     })
 
-
 def _extract_track_order_id(message: str) -> int | None:
     match = _TRACK_ORDER_PATTERN.search(message)
 
@@ -1049,12 +1100,19 @@ def _extract_track_order_id(message: str) -> int | None:
         return None
 
     try:
-        order_id = int(match.group(1))
+        order_id_text = next(
+            (group for group in match.groups() if group is not None),
+            None,
+        )
+
+        if order_id_text is None:
+            return None
+
+        order_id = int(order_id_text)
         return order_id if order_id >= 1 else None
+
     except (ValueError, OverflowError):
         return None
-
-
 def _extract_cancel_order_id(message: str) -> int | None:
     if _CANCEL_NEGATION_PATTERN.search(message):
         return None
@@ -1065,11 +1123,19 @@ def _extract_cancel_order_id(message: str) -> int | None:
         return None
 
     try:
-        order_id = int(match.group(1))
+        order_id_text = next(
+            (group for group in match.groups() if group is not None),
+            None,
+        )
+
+        if order_id_text is None:
+            return None
+
+        order_id = int(order_id_text)
         return order_id if order_id >= 1 else None
+
     except (ValueError, OverflowError):
         return None
-
 
 # ---------------------------------------------------------------------------
 # Deterministic cart editing
@@ -1263,12 +1329,29 @@ def _extract_deterministic_search_intent(
         return None
 
     search_pattern = re.compile(
-        r"(?i)\b(find|search|show|suggest|recommend|"
-        r"list|discover|looking for)\b.{0,100}"
-        r"\b(restaurants?|places?)\b"
-    )
+    r"(?i)(?:"
+    r"\b(find|search|show|suggest|recommend|"
+    r"list|discover|looking for)\b.{0,100}"
+    r"\b(restaurants?|places?)\b"
+    r"|"
+    r"\brestaurants?\s+(?:dikhao|batao|suggest\s+karo|"
+    r"recommend\s+karo|dhoondo|search\s+karo)\b"
+    r"|"
+    r"\b(?:khane|khaane)\s+ke\s+liye\s+"
+    r"(?:jagah|restaurant|restaurants)\s+(?:batao|dikhao)\b"
+    r"|"
+    r"\b(?:achhe|acche|best)\s+restaurants?\s+(?:batao|dikhao)\b"
+    r")"
+)
 
     if not search_pattern.search(message):
+        return None
+
+    # Avoid treating vague restaurant requests as complete searches.
+    if re.fullmatch(
+        r"(?i)\s*(?:find|search|show|suggest|recommend|list|discover)\s+restaurants?\s*[?.!]*\s*",
+        message,
+    ):
         return None
 
     arguments: dict[str, Any] = {}
@@ -1369,18 +1452,31 @@ def _extract_contextual_menu_intent(
     message: str,
     history: Sequence[Mapping[str, Any]] | None,
 ) -> AgentIntent | None:
-    """Resolve menu requests referring to the restaurant in menu history."""
+    """Resolve English and Hinglish menu requests using restaurant history."""
 
-    if not re.search(
-        r"(?i)\b(menu|menus|dish|dishes|food items)\b",
-        message,
-    ):
+    is_menu_request = bool(
+        re.search(
+            r"(?i)\b(menu|menus|dish|dishes|food items)\b",
+            message,
+        )
+    )
+
+    if not is_menu_request:
         return None
 
-    if not re.search(
-        r"(?i)\b(this|that|same|selected|current)\b",
-        message,
-    ):
+    has_context_reference = bool(
+        re.search(
+            r"(?i)\b(this|that|same|selected|current|"
+            r"iska|uska|iss|yeh|wahi)\b",
+            message,
+        )
+        or re.search(
+            r"(?i)\bmenu\s+(?:dikhao|batao|show\s+karo)\b",
+            message,
+        )
+    )
+
+    if not has_context_reference:
         return None
 
     context = _extract_menu_context(history)
@@ -1419,10 +1515,18 @@ def _extract_deterministic_menu_intent(
         return None
 
     menu_request = re.search(
-        r"(?i)\b(menu|menus|dish|dishes|food items|"
-        r"vegetarian dishes|peanut-free dishes)\b",
-        message,
-    )
+    r"(?i)(?:"
+    r"\b(menu|menus|dish|dishes|food items|"
+    r"vegetarian dishes|peanut-free dishes)\b"
+    r"|"
+    r"\bmenu\s+(?:dikhao|batao|show\s+karo|dekhna\s+hai)\b"
+    r"|"
+    r"\b(?:dishes|food items)\s+(?:dikhao|batao)\b"
+    r"|"
+    r"\b(?:iska|uska|restaurant\s+ka)\s+menu\s+(?:dikhao|batao)\b"
+    r")",
+    message,
+)
 
     if not menu_request:
         return None

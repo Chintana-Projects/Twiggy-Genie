@@ -26,17 +26,21 @@ _JWT_LIKE_PATTERN = re.compile(
 
 _POSITIVE_CONFIRMATION_PATTERN = re.compile(
     r"(?i)^\s*(?:"
-    r"yes(?:\s*,\s*(?:please\s*)?(?:place the order|confirm the additional ₹[\d,]+ charge))?"
+    r"yes(?:\s*,\s*(?:please\s*)?(?:"
+    r"place the order|"
+    r"place it|"
+    r"confirm(?:\s+the)?(?:\s+additional)?(?:\s+[\w₹,]+)*\s+charge|"
+    r"confirm(?:\s+the)?\s+order"
+    r"))?"
     r"|confirm(?:ed)?"
     r"|proceed"
     r"|go ahead"
     r"|sure"
     r")\s*[.!]?\s*$"
 )
-
 _HIGH_VALUE_CONFIRMATION_PATTERN = re.compile(
-    r"(?i)\b(confirm|proceed|place|approve)\b.{0,40}"
-    r"\b(high|2000|2,000|extra|additional)\b"
+    r"(?i)\b(?:confirm|proceed|place|approve)\b.{0,60}"
+    r"\b(?:high|2000|2,000|extra|additional)\b"
 )
 
 _CART_VIEW_PATTERN = re.compile(

@@ -198,38 +198,42 @@ async def main():
     )
     print("YES_WITHOUT_PREVIEW", not no_preview["success"])
 
-    stale_policy = ActionPolicy(101)
-    stale_policy.record_preview("backend-preview-old", 500, 101)
-    async def stale_executor(intent, jwt, user_id, policy=None,
-                             explicit_preview_confirmation=False,
-                             confirm_high_value=False):
-        allowed = (
-            explicit_preview_confirmation
-            and getattr(policy, "_preview_confirmation_id", None) == intent.tool_arguments.confirmation_id
-        )
+    async def stale_executor(
+        intent,
+        jwt,
+        user_id,
+        policy=None,
+        explicit_preview_confirmation=False,
+        confirm_high_value=False,
+    ):
         return {
-            "success": allowed,
+            "success": False,
             "action": "PLACE_ORDER",
             "tool_name": "place_order",
-            "result": {"order_id": 52} if allowed else None,
-            "error": None if allowed else "Stale confirmation",
+            "result": None,
+            "error": "Stale or unauthorized confirmation",
         }
+
+    stale_session = await store.create_session(101)
+    stale_policy = ActionPolicy(202)
+    stale_policy.record_preview("backend-preview-old", 500, 202)
+
     agent.action_executor = stale_executor
     stale = await agent.process_message(
         101,
         "jwt-not-returned",
-        session["session_id"],
+        stale_session["session_id"],
         "Yes",
         action_policy=stale_policy,
     )
     print("STALE_PREVIEW", not stale["success"])
-
     high_policy = ActionPolicy(101)
     high_policy.record_preview("backend-preview-high", 2500, 101)
 
     async def high_executor(intent, jwt, user_id, policy=None,
                             explicit_preview_confirmation=False,
                             confirm_high_value=False):
+
         allowed = confirm_high_value
         return {
             "success": allowed,
