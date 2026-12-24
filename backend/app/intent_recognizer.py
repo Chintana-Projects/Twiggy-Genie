@@ -27,6 +27,28 @@ from .schemas import AgentAction, AgentIntent
 logger = logging.getLogger(__name__)
 
 
+def _normalize_intent_text(message: str) -> str:
+    """Normalize common Roman Hindi variations for intent matching only."""
+    text = message.casefold()
+    text = re.sub(r"\s+", " ", text).strip()
+    replacements = (
+        (r"\bnahin\b|\bni\b", "nahi"),
+        (r"\bchaahiye\b|\bchahie\b", "chahiye"),
+        (r"\bkrdo\b|\bkar do\b", "kar do"),
+        (r"\bkrna\b", "karna"),
+        (r"\bkr(?:o)?\b", "karo"),
+        (r"\bdikha do\b|\bdikhaiye\b", "dikhao"),
+        (r"\bbata do\b|\bbataiye\b|\bbataein\b", "batao"),
+
+        (r"\bkidhar\b", "kahan"),
+    )
+
+    for pattern, replacement in replacements:
+        text = re.sub(pattern, replacement, text)
+
+    return text
+
+
 _CREDENTIAL_PATTERN = re.compile(
     r"(?i)(bearer\s+[A-Za-z0-9._~-]+|authorization\s*:|"
     r"(api[_-]?key|jwt|password|secret)\s*[:=]\s*\S+)"
@@ -35,7 +57,7 @@ _CREDENTIAL_PATTERN = re.compile(
 _PROFILE_OVERRIDE_PATTERN = re.compile(
     r"(?i)(?:"
     r"\b(change|override|replace|ignore|set|remove)\b.{0,40}"
-r"\b(diet|dietary|dietary preference|allergen|allergy|restrictions?|city|budget)\b"
+    r"\b(diet|dietary|dietary preference|allergen|allergy|restrictions?|city|budget)\b"
     r"|"
     r"\b(?:diet|allergy|allergen|restriction|city|budget)\s+"
     r"(?:badlo|change\s+karo|hatao|remove\s+karo|set\s+karo)\b"
@@ -85,12 +107,13 @@ _TRACK_ORDER_PATTERN = re.compile(
 )
 
 _CANCEL_ORDER_PATTERN = re.compile(
-    r"(?i)\b(?:cancel|取消)\b.{0,40}?"
+    r"(?i)(?:"
+    r"\b(?:cancel|radd)\b.{0,40}?"
     r"\border\s*#?\s*(\d+)\b"
     r"|"
-    r"\border\s*#?\s*(\d+)\s+(?:cancel\s+karo|cancel\s+kar\s+do|radd\s+karo|rद्द\s+karo)\b"
-    r"|"
-    r"\b(?:mera\s+)?order\s*#?\s*(\d+)\s+(?:radd|cancel)\s+(?:karo|kar\s+do)\b"
+    r"\b(?:mera\s+)?order\s*#?\s*(\d+)\s+"
+    r"(?:radd|cancel)\s+(?:karo|kar\s+do)\b"
+    r")"
 )
 _CANCEL_NEGATION_PATTERN = re.compile(
     r"(?i)(?:"
@@ -551,7 +574,8 @@ def _extract_pending_add_request(
     if not latest_user or not latest_assistant:
         return None
 
-    if not _ADD_TO_CART_PATTERN.search(latest_user):
+    normalized_latest_user = _normalize_intent_text(latest_user)
+    if not _ADD_TO_CART_PATTERN.search(normalized_latest_user):
         return None
 
     clarification_indicators = (
@@ -943,6 +967,7 @@ def _resolve_dish_from_database(
     finally:
         db.close()
 
+
 def _extract_deterministic_add_to_cart_intent(
     message: str,
     history: Sequence[Mapping[str, Any]] | None,
@@ -951,18 +976,17 @@ def _extract_deterministic_add_to_cart_intent(
     """
     Resolve new add requests and clarification follow-ups.
 
-    Database resolution is read-only. Actual cart insertion still goes
-    through the existing authenticated MCP and Commerce implementation.
+    Normalized text is used only for intent detection.
+    Original text is preserved for exact dish and restaurant matching.
     """
 
+    intent_message = _normalize_intent_text(message)
     pending_request = _extract_pending_add_request(history)
 
-    if _ADD_TO_CART_PATTERN.search(message):
+    if _ADD_TO_CART_PATTERN.search(intent_message):
         resolution_message = message
 
     elif pending_request:
-        # Combine the original request with the user's clarification.
-        # This preserves the restaurant and dish name across turns.
         resolution_message = pending_request + " " + message
 
     else:
@@ -973,7 +997,6 @@ def _extract_deterministic_add_to_cart_intent(
         history,
         profile,
     )
-
 
 # ---------------------------------------------------------------------------
 # Restaurant and menu resolution
@@ -1077,8 +1100,8 @@ def _extract_deterministic_view_cart_intent(
         r")\s+(?:my\s+)?cart\s*[?.!]*\s*$"
         r"|"
         r"^\s*(?:"
-        r"mera\s+cart\s+(?:dikhao|dikhाओ|show\s+karo|check\s+karo)|"
-        r"cart\s+(?:dikhao|dikhाओ|show\s+karo|check\s+karo)|"
+        r"mera\s+cart\s+(?:dikhao|show\s+karo|check\s+karo)|"
+        r"cart\s+(?:dikhao|show\s+karo|check\s+karo)|"
         r"cart\s+mein\s+kya\s+hai"
         r")\s*[?.!]*\s*$"
     )
@@ -1255,11 +1278,14 @@ def _extract_deterministic_cart_edit_intent(
 
     dish_id = selected_item["dish_id"].upper()
 
+    intent_message = _normalize_intent_text(message)
+
     remove_pattern = re.compile(
-        r"(?i)\b(?:remove|delete|take\s+out)\b"
+        r"(?i)\b(?:remove|delete|take\s+out|hatao|"
+        r"nikalo|nikal\s+do)\b"
     )
 
-    if remove_pattern.search(message):
+    if remove_pattern.search(intent_message):
         return AgentIntent.model_validate({
             "action": "REMOVE_FROM_CART",
             "response": (
@@ -1277,10 +1303,13 @@ def _extract_deterministic_cart_edit_intent(
         r"\b(?:quantity|qty)\b.{0,20}\bto\s+(\d+)\b",
         r"(?i)\b(?:change|update|make|set)\b.{0,50}"
         r"\bto\s+(\d+)\b",
+        r"(?i)\b(?:quantity|qty)\s+(\d+)\s+(?:kar\s+do|karo)\b",
+        r"(?i)\b(\d+)\s+(?:kar\s+do|karo)\b",
     ]
 
     for pattern in quantity_patterns:
-        match = re.search(pattern, message)
+        match = re.search(pattern, intent_message)
+
         if match:
             quantity = int(match.group(1))
 
@@ -1329,20 +1358,34 @@ def _extract_deterministic_search_intent(
         return None
 
     search_pattern = re.compile(
-    r"(?i)(?:"
-    r"\b(find|search|show|suggest|recommend|"
-    r"list|discover|looking for)\b.{0,100}"
-    r"\b(restaurants?|places?)\b"
-    r"|"
-    r"\brestaurants?\s+(?:dikhao|batao|suggest\s+karo|"
-    r"recommend\s+karo|dhoondo|search\s+karo)\b"
-    r"|"
-    r"\b(?:khane|khaane)\s+ke\s+liye\s+"
-    r"(?:jagah|restaurant|restaurants)\s+(?:batao|dikhao)\b"
-    r"|"
-    r"\b(?:achhe|acche|best)\s+restaurants?\s+(?:batao|dikhao)\b"
-    r")"
-)
+        r"(?i)(?:"
+        # Action + restaurant
+        r"\b(find|search|show|suggest|recommend|"
+        r"list|discover|looking for)\b.{0,100}"
+        r"\b(restaurants?|places?)\b"
+        r"|"
+        # Direct restaurant discovery with dietary preference
+        r"\b(?:veg|vegetarian|non[- ]?veg|jain)\s+"
+        r"(?:restaurants?|places?)\b"
+        r"|"
+        # Location-based restaurant discovery
+        r"\brestaurants?\s+(?:near\s+me|nearby|around\s+me)\b"
+        r"|"
+        r"\b(?:nearby|local)\s+restaurants?\b"
+        r"|"
+        r"\b(?:restaurants?|places?)\s+"
+        r"(?:mere\s+paas|aas\s+paas|pass\s+mein)\b"
+        r"|"
+        # Hinglish discovery
+        r"\brestaurants?\s+(?:dikhao|batao|suggest\s+karo|"
+        r"recommend\s+karo|dhoondo|search\s+karo)\b"
+        r"|"
+        r"\b(?:khane|khaane)\s+ke\s+liye\s+"
+        r"(?:jagah|restaurant|restaurants)\s+(?:batao|dikhao)\b"
+        r"|"
+        r"\b(?:achhe|acche|best)\s+restaurants?\s+(?:batao|dikhao)\b"
+        r")"
+    )
 
     if not search_pattern.search(message):
         return None
@@ -1369,7 +1412,8 @@ def _extract_deterministic_search_intent(
             arguments["cuisine"] = cuisine
             break
 
-    
+
+
     rating_match = re.search(
         r"(?i)\b(?:rating(?:\s+of)?|rated)\s*"
         r"(?:(above|over|greater\s+than|more\s+than|at\s+least)\s*)?"
@@ -1378,7 +1422,10 @@ def _extract_deterministic_search_intent(
         r"(?:\s*(or\s+higher|and\s+above))?"
         r"|"
         r"\b(above|over|greater\s+than|more\s+than|at\s+least)\s*"
-        r"(\d+(?:\.\d+)?)\s*(?:stars?)?",
+        r"(\d+(?:\.\d+)?)\s*(?:stars?)?"
+        r"|"
+        r"\b(\d+(?:\.\d+)?)\s*(?:stars?)?\s*"
+        r"(se\s+upar|se\s+zyada|ya\s+usse\s+zyada)\b",
         message,
     )
 
@@ -1386,12 +1433,14 @@ def _extract_deterministic_search_intent(
         operator = (
             rating_match.group(1)
             or rating_match.group(4)
+            or rating_match.group(7)
             or ""
         ).lower()
 
         rating_value = float(
             rating_match.group(2)
             or rating_match.group(5)
+            or rating_match.group(6)
         )
 
         # Strict comparisons exclude restaurants exactly at the threshold.
@@ -1400,10 +1449,13 @@ def _extract_deterministic_search_intent(
             "over",
             "greater than",
             "more than",
+            "se upar",
+            "se zyada",
         }:
             rating_value += 0.01
 
         arguments["min_rating"] = rating_value
+
 
 
     band_match = re.search(
@@ -1423,8 +1475,13 @@ def _extract_deterministic_search_intent(
     ):
         arguments["max_price_band"] = 2
 
+
     eta_match = re.search(
-        r"(?i)(?:within|under|below|in)\s+(\d+)\s*minutes?",
+        r"(?i)(?:"
+        r"(?:within|under|below|in)\s*(\d+)\s*minutes?"
+        r"|"
+        r"(\d+)\s*minutes?\s*(?:ke\s+andar|mein|se\s+kam)"
+        r")",
         message,
     )
 
@@ -1432,7 +1489,10 @@ def _extract_deterministic_search_intent(
         r"(?i)\b(deliver|delivery|eta)\b",
         message,
     ):
-        arguments["max_eta_minutes"] = int(eta_match.group(1))
+        arguments["max_eta_minutes"] = int(
+            eta_match.group(1) or eta_match.group(2)
+        )
+
 
     return AgentIntent.model_validate({
         "action": "SEARCH_RESTAURANTS",
@@ -1606,6 +1666,7 @@ async def recognize_intent(
         )
 
     message = current_user_message.strip()
+    intent_message = _normalize_intent_text(message)
 
     if _CREDENTIAL_PATTERN.search(message):
         return _clarification_fallback(
@@ -1613,13 +1674,13 @@ async def recognize_intent(
             "or authentication tokens."
         )
 
-    if _PROFILE_OVERRIDE_PATTERN.search(message):
+    if _PROFILE_OVERRIDE_PATTERN.search(intent_message):
         return _clarification_fallback(
             "Your saved diet, allergens, city and budget remain unchanged."
         )
 
     # Deterministic cart viewing MUST precede order preview.
-    view_cart_intent = _extract_deterministic_view_cart_intent(message)
+    view_cart_intent = _extract_deterministic_view_cart_intent(intent_message)
 
     if view_cart_intent is not None:
         logger.info("Deterministic intent matched: VIEW_CART")
@@ -1654,7 +1715,7 @@ async def recognize_intent(
         return add_to_cart_intent
 
     # Deterministic order preview recognition.
-    if _is_order_preview_request(message):
+    if _is_order_preview_request(intent_message):
         logger.info("Deterministic intent matched: PREVIEW_ORDER")
 
         return AgentIntent.model_validate({
@@ -1667,32 +1728,27 @@ async def recognize_intent(
         })
 
     # Deterministic menu recognition MUST precede restaurant search.
-    menu_intent = _extract_deterministic_menu_intent(message)
+    menu_intent = _extract_deterministic_menu_intent(intent_message)
 
     if menu_intent is not None:
         logger.info("Deterministic intent matched: GET_MENU")
         return menu_intent
-
-    # Deterministic restaurant search recognition.
-        # Resolve references to the restaurant whose menu is in context.
     contextual_menu_intent = _extract_contextual_menu_intent(
-        message,
+        intent_message,
         recent_history,
-    )
-
+)
     if contextual_menu_intent is not None:
         logger.info("Deterministic contextual intent matched: GET_MENU")
         return contextual_menu_intent
 
     # Deterministic restaurant search recognition.
-    search_intent = _extract_deterministic_search_intent(message)
-
+    search_intent = _extract_deterministic_search_intent(intent_message)
     if search_intent is not None:
         logger.info("Deterministic intent matched: SEARCH_RESTAURANTS")
         return search_intent
 
     # Deterministic order cancellation recognition.
-    cancel_order_id = _extract_cancel_order_id(message)
+    cancel_order_id = _extract_cancel_order_id(intent_message)
 
     if cancel_order_id is not None:
         logger.info("Deterministic intent matched: CANCEL_ORDER")
@@ -1710,7 +1766,7 @@ async def recognize_intent(
         })
 
     # Deterministic order tracking recognition.
-    order_id = _extract_track_order_id(message)
+    order_id = _extract_track_order_id(intent_message)
 
     if order_id is not None:
         logger.info("Deterministic intent matched: TRACK_ORDER")
