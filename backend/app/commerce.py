@@ -303,6 +303,9 @@ def search_restaurants(
         query = query.filter(Restaurant.is_open.is_(True))
 
     destination = get_destination(current_user, db)
+    eta_filter_unavailable = (
+        max_eta_minutes is not None and destination is None
+    )
     results = []
 
     for restaurant in query.all():
@@ -360,6 +363,14 @@ def search_restaurants(
         "diet": current_user.diet,
         "restaurants_found": len(results),
         "restaurants": results,
+        "eta_filter_unavailable": eta_filter_unavailable,
+        "message": (
+            "ETA filtering is unavailable because your saved delivery address "
+            "has no verified coordinates. Update your delivery address to use "
+            "a maximum delivery-time filter."
+            if eta_filter_unavailable
+            else None
+        ),
     }
 
 
