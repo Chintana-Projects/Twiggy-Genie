@@ -91,6 +91,7 @@ export function AgentResultRenderer({
             {restaurants.map((raw, index) => {
               const restaurant = asRecord(raw)
               const eta = asNumber(restaurant.delivery_eta_minutes)
+              const etaAvailable = asBoolean(restaurant.eta_available) === true
               return (
                 <article className="result-row" key={asText(restaurant.id, String(index))}>
                   <div>
@@ -104,7 +105,11 @@ export function AgentResultRenderer({
     : null}
   <span>{priceBand(restaurant.price_band)}</span>
   <span>{asBoolean(restaurant.is_open) ? 'Open' : 'Closed/unavailable'}</span>
-  {eta !== null ? <span>{eta} min ETA</span> : null}
+<span>
+  {etaAvailable && eta !== null
+    ? `~${eta} min estimated delivery`
+    : 'ETA unavailable'}
+</span>
   {asNumber(restaurant.safe_dish_count) !== null
     ? <span>{asNumber(restaurant.safe_dish_count)} safe dishes</span>
     : null}
@@ -162,6 +167,7 @@ export function AgentResultRenderer({
               const allergens = asArray(dish.allergens)
                 .filter((item): item is string => typeof item === 'string')
               const eta = asNumber(delivery.eta_minutes)
+const etaAvailable = asBoolean(delivery.eta_available) === true
               const prep = asNumber(dish.preparation_time_minutes)
                 ?? asNumber(delivery.prep_minutes)
               return (
@@ -181,7 +187,11 @@ export function AgentResultRenderer({
                   <div className="result-meta">
   <span>{formatInr(dish.price)}</span>
   {prep !== null ? <span>{prep} min prep</span> : null}
-  {eta !== null ? <span>{eta} min ETA</span> : null}
+<span>
+  {etaAvailable && eta !== null
+    ? `~${eta} min estimated delivery`
+    : 'ETA unavailable'}
+</span>
 
   <button
     type="button"

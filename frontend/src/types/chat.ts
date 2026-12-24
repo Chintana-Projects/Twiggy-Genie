@@ -37,6 +37,7 @@ export type SearchRestaurantResult = {
   description?: string
   rating: number
   price_band: number
+  eta_available: boolean
   is_open: boolean
   safe_dish_count: number
   delivery_eta_minutes: number | null
@@ -55,6 +56,7 @@ export type DeliveryEstimateResult = {
   travel_minutes: number | null
   prep_minutes: number
   eta_minutes: number | null
+  eta_available: boolean
   eta_is_estimate: boolean
 }
 

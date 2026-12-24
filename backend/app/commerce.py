@@ -94,25 +94,14 @@ def is_dish_safe(dish: Dish, user: User) -> bool:
 
 def get_destination(user: User, db: Session):
     """
-    Use saved user coordinates when available.
-    Until signup/profile stores real coordinates, fall back to the average
-    restaurant coordinates in the user's city. This is an approximation,
-    not geocoding of the user's street address.
+    Use only the user's saved delivery coordinates.
+    If the address has not been geocoded, ETA is unavailable.
     """
-    if user.lat is not None and user.lng is not None:
-        return float(user.lat), float(user.lng)
+    if user.lat is None or user.lng is None:
+        return None
 
-    result = db.query(
-        func.avg(Restaurant.lat),
-        func.avg(Restaurant.lng),
-    ).filter(
-        func.lower(Restaurant.city) == _normalise(user.city)
-    ).first()
+    return float(user.lat), float(user.lng)
 
-    if result and result[0] is not None and result[1] is not None:
-        return float(result[0]), float(result[1])
-
-    return None
 
 
 def calculate_distance(lat1, lng1, lat2, lng2) -> float:
@@ -145,6 +134,7 @@ def delivery_estimate(restaurant: Restaurant, dish: Dish, destination):
             "prep_minutes": dish.prep_minutes,
             "eta_minutes": None,
             "eta_is_estimate": True,
+            "eta_available": False,
         }
 
     straight_line_km = calculate_distance(
@@ -163,6 +153,7 @@ def delivery_estimate(restaurant: Restaurant, dish: Dish, destination):
         "prep_minutes": dish.prep_minutes,
         "eta_minutes": int(dish.prep_minutes) + travel_minutes,
         "eta_is_estimate": True,
+        "eta_available": True,
     }
 
 
@@ -353,6 +344,7 @@ def search_restaurants(
             "safe_dish_count": len(safe_dishes),
             "delivery_eta_minutes": fastest_eta,
             "eta_is_estimate": True,
+            "eta_available": fastest_eta is not None,
         })
 
     results.sort(

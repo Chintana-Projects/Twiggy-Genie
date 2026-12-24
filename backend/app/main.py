@@ -1,7 +1,10 @@
-﻿from fastapi import FastAPI, Depends, HTTPException
+﻿
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+import httpx
+
 from .eval_routes import router as eval_router
 from .config import get_cors_origins
 from .database import get_db, create_database
@@ -10,21 +13,24 @@ from .auth import (
     hash_password,
     verify_password,
     create_access_token,
-    get_current_user
+    get_current_user,
 )
+
 
 app = FastAPI(
     title="Twiggy Genie API",
     description="AI-powered food ordering and commerce API",
-    version="1.0.0"
+    version="1.0.0",
 )
+
 app.include_router(eval_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_cors_origins(),
     allow_credentials=False,
     allow_methods=["*"],
-    allow_headers=["Authorization", "Content-Type"]
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 
@@ -35,7 +41,7 @@ class SignupRequest(BaseModel):
     city: str
     address: str = ""
     diet: str
-    allergens: list[str] = []
+    allergens: list[str] = Field(default_factory=list)
     budget: int = Field(default=500, ge=1)
 
 
@@ -44,15 +50,45 @@ class LoginRequest(BaseModel):
     password: str
 
 
-
-
-
 def validate_diet(diet: str):
     if diet not in {"veg", "nonveg", "jain", "eggetarian"}:
         raise HTTPException(
             status_code=422,
-            detail="Diet must be veg, nonveg, jain or eggetarian"
+            detail="Diet must be veg, nonveg, jain or eggetarian",
         )
+
+
+async def geocode_address(address: str, city: str):
+    if not address or not address.strip():
+        return None
+
+    query = f"{address.strip()}, {city.strip()}, India"
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=8.0,
+            headers={
+                "User-Agent": "TwiggyGenie/1.0 (food ordering application)"
+            },
+        ) as client:
+            response = await client.get(
+                "https://nominatim.openstreetmap.org/search",
+                params={
+                    "q": query,
+                    "format": "jsonv2",
+                    "limit": 1,
+                },
+            )
+            response.raise_for_status()
+            results = response.json()
+
+        if not results:
+            return None
+
+        return float(results[0]["lat"]), float(results[0]["lon"])
+
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        return None
 
 
 @app.on_event("startup")
@@ -64,28 +100,40 @@ def startup():
 def home():
     return {
         "message": "Welcome to Twiggy Genie API",
-        "status": "running"
+        "status": "running",
     }
 
 
 @app.post("/api/auth/signup")
-def signup(data: SignupRequest, db: Session = Depends(get_db)):
+async def signup(data: SignupRequest, db: Session = Depends(get_db)):
     validate_diet(data.diet)
 
     email = data.email.strip().lower()
 
-    if db.query(User).filter(User.email == email).first():
-        raise HTTPException(status_code=409, detail="Email already registered")
+    existing_user = db.query(User).filter(User.email == email).first()
+    if existing_user:
+        raise HTTPException(
+            status_code=409,
+            detail="Email already registered",
+        )
+
+    city = data.city.strip()
+    address = data.address.strip()
+
+    coordinates = await geocode_address(address, city)
+    lat, lng = coordinates if coordinates else (None, None)
 
     user = User(
         name=data.name.strip(),
         email=email,
         password_hash=hash_password(data.password),
-        city=data.city.strip(),
-        address=data.address,
+        city=city,
+        address=address,
+        lat=lat,
+        lng=lng,
         diet=data.diet,
         allergens=data.allergens,
-        budget=data.budget
+        budget=data.budget,
     )
 
     db.add(user)
@@ -103,10 +151,11 @@ def signup(data: SignupRequest, db: Session = Depends(get_db)):
             "name": user.name,
             "email": user.email,
             "city": user.city,
+            "address": user.address,
             "diet": user.diet,
             "allergens": user.allergens,
-            "budget": user.budget
-        }
+            "budget": user.budget,
+        },
     }
 
 
@@ -116,12 +165,15 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == email).first()
 
     if not user or not verify_password(data.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Invalid email or password")
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password",
+        )
 
     return {
         "message": "Login successful",
         "token": create_access_token(user.id),
-        "token_type": "bearer"
+        "token_type": "bearer",
     }
 
 
@@ -135,7 +187,7 @@ def my_profile(user: User = Depends(get_current_user)):
         "address": user.address,
         "diet": user.diet,
         "allergens": user.allergens,
-        "budget": user.budget
+        "budget": user.budget,
     }
 
 
@@ -149,25 +201,31 @@ class ProfileUpdateRequest(BaseModel):
 
 
 @app.patch("/api/auth/me")
-def update_my_profile(
+async def update_my_profile(
     data: ProfileUpdateRequest,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user)
+    user: User = Depends(get_current_user),
 ):
     updates = data.model_dump(exclude_unset=True)
 
     if "name" in updates:
         if not updates["name"] or not updates["name"].strip():
-            raise HTTPException(status_code=422, detail="Name cannot be empty")
+            raise HTTPException(
+                status_code=422,
+                detail="Name cannot be empty",
+            )
         updates["name"] = updates["name"].strip()
 
     if "city" in updates:
         if not updates["city"] or not updates["city"].strip():
-            raise HTTPException(status_code=422, detail="City cannot be empty")
+            raise HTTPException(
+                status_code=422,
+                detail="City cannot be empty",
+            )
         updates["city"] = updates["city"].strip()
 
     if "address" in updates:
-        updates["address"] = updates["address"].strip()
+        updates["address"] = (updates["address"] or "").strip()
 
     if "diet" in updates:
         validate_diet(updates["diet"])
@@ -178,6 +236,30 @@ def update_my_profile(
             for item in updates["allergens"]
             if item.strip()
         ))
+
+    location_changed = (
+        ("city" in updates and updates["city"] != user.city)
+        or (
+            "address" in updates
+            and updates["address"] != (user.address or "")
+        )
+    )
+
+    if location_changed:
+        effective_city = updates.get("city", user.city)
+        effective_address = updates.get("address", user.address or "")
+
+        coordinates = await geocode_address(
+            effective_address,
+            effective_city,
+        )
+
+        if coordinates:
+            user.lat, user.lng = coordinates
+        else:
+            # Do not retain coordinates for an outdated address.
+            user.lat = None
+            user.lng = None
 
     for field, value in updates.items():
         setattr(user, field, value)
@@ -195,12 +277,9 @@ def update_my_profile(
             "address": user.address,
             "diet": user.diet,
             "allergens": user.allergens,
-            "budget": user.budget
-        }
+            "budget": user.budget,
+        },
     }
-
-
-
 
 
 from .commerce import router as commerce_router

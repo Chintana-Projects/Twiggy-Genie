@@ -545,10 +545,11 @@ export function MenuPage({
                     </span>
 
                     <span>
-                      {restaurant.delivery_eta_minutes !== null
-                        ? `${restaurant.delivery_eta_minutes} min`
-                        : 'ETA unavailable'}
-                    </span>
+  {restaurant.eta_available &&
+  restaurant.delivery_eta_minutes !== null
+    ? `~${restaurant.delivery_eta_minutes} min`
+    : 'ETA unavailable'}
+</span>
                   </div>
 
                   <div className="menu-card-footer">
