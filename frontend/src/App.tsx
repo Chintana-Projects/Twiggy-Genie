@@ -18,7 +18,7 @@ import {
 import { apiRequest, ApiError } from './services/apiClient'
 import { CartPanel } from './components/CartPanel'
 import { useCart } from './context/CartContext'
-import { PrimaryNavigation } from './components/PrimaryNavigation'
+
 import type { AppView } from './components/PrimaryNavigation'
 
 function App() {
@@ -816,6 +816,8 @@ function App() {
         sidebarOpen={sidebarOpen}
         userName={user.name}
         onLogout={handleLogout}
+        activeView={activeView}
+        onNavigate={setActiveView}
         onCartToggle={openCart}
       />
 
@@ -829,7 +831,7 @@ function App() {
           onLogout={handleLogout}
         />
 
-        {sidebarOpen && (
+               {sidebarOpen && (
           <button
             className="sidebar-backdrop"
             type="button"
@@ -838,13 +840,7 @@ function App() {
           />
         )}
 
-        <div className="app-main-content">
-          <PrimaryNavigation
-            activeView={activeView}
-            onNavigate={setActiveView}
-          />
-
-          <div className="app-view-content">
+        <div className="app-view-content">
             {activeView === 'home' && (
               <HomePage
                 userName={user.name}
@@ -1073,9 +1069,8 @@ function App() {
                 onOpenProfile={() => setActiveView('profile')}
               />
             )}
-          </div>
+                  </div>
         </div>
-      </div>
 
       {activeView === 'discover' && (
         <>

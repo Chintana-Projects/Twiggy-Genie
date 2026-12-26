@@ -11708,3 +11708,1049 @@ body {
   font-weight: 800 !important;
   padding: 25px 16px !important;
 }
+.home-hero-text-panel {
+  width: fit-content;
+  max-width: 100%;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(5px);
+}
+
+.home-disclaimer {
+  margin: 0;
+  padding: 0 12px 10px;
+  color: #778078;
+  font-size: 12px;
+  text-align: center;
+}
+
+.home-prompt-form {
+  position: relative;
+}
+
+/* ===== TWIGGY GENIE: COMPACT HOMEPAGE ===== */
+
+.home-page {
+  min-height: 0 !important;
+  height: calc(100dvh - 182px) !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 20px !important;
+  box-sizing: border-box;
+}
+
+.home-hero {
+  flex: 1 1 auto;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: 590px;
+  position: relative;
+  overflow: hidden;
+}
+
+.home-hero-content {
+  top: 50%;
+  transform: translateY(-50%);
+  gap: 16px;
+}
+
+.home-hero-text-panel {
+  padding: 10px 14px;
+  max-width: 650px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  border-radius: 12px;
+}
+
+.home-hero-content h1 {
+  font-size: clamp(32px, 4vw, 58px);
+  line-height: 1.08;
+}
+
+.home-hero-description {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.home-hero-button {
+  display: none !important;
+}
+
+.home-hero-tagline {
+  bottom: 12px;
+}
+
+.home-hero-pagination {
+  display: none;
+}
+
+/* Bring the chatbot directly below the hero */
+
+.home-prompt-section {
+  flex: 0 0 auto;
+  width: min(100%, 900px);
+  margin: 0 auto !important;
+  padding: 10px 14px !important;
+  box-sizing: border-box;
+  border: 1px solid rgba(190, 230, 65, 0.35);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.home-prompt-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.home-prompt-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-prompt-form button {
+  flex-shrink: 0;
+}
+
+.home-disclaimer {
+  flex: 0 0 100%;
+  width: 100%;
+  margin: 0 !important;
+  padding: 3px 8px 0 !important;
+  font-size: 11px !important;
+  color: #a0a69f !important;
+  text-align: left !important;
+}
+
+.home-example-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.home-example-prompts button {
+  font-size: 11px;
+  padding: 6px 10px;
+}
+
+.home-footer {
+  flex: 0 0 auto;
+  padding: 4px 0 !important;
+}
+
+/* Smaller screens */
+
+@media (max-width: 700px) {
+  .home-page {
+    height: auto !important;
+    min-height: calc(100dvh - 150px) !important;
+    overflow: visible !important;
+    padding: 10px !important;
+  }
+
+  .home-hero {
+    min-height: 390px !important;
+  }
+
+  .home-hero-content {
+    left: 16px;
+    right: 16px;
+  }
+
+  .home-hero-content h1 {
+    font-size: clamp(30px, 8vw, 42px);
+  }
+
+  .home-prompt-section {
+    width: 100%;
+  }
+
+  .home-example-prompts {
+    gap: 6px;
+  }
+}
+
+
+/* =========================================
+   TWIGGY GENIE — FINAL CHAT VISIBILITY FIX
+========================================= */
+
+/* Keep the chat inside the available screen */
+.app-view-content:has(.chat-layout) {
+  height: calc(100dvh - 154px) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.chat-layout {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  padding: 12px 20px !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.chat-column {
+  width: 100% !important;
+  max-width: 900px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  overflow: hidden !important;
+}
+
+/* Only conversation messages should scroll */
+.message-list {
+  flex: 1 1 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: 12px 10px !important;
+  gap: 14px !important;
+  scrollbar-width: thin;
+}
+
+/* Keep the welcome content compact */
+.chat-column > *:first-child {
+  flex-shrink: 0 !important;
+}
+
+/* Keep the input area visible */
+.chat-column > div:has(textarea),
+.chat-column > div:has(input) {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 auto !important;
+  padding: 8px !important;
+  box-sizing: border-box !important;
+}
+
+/* Compact composer */
+.composer {
+  position: relative !important;
+  width: 100% !important;
+  min-height: 56px !important;
+  margin: 0 !important;
+  padding: 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
+}
+
+.composer textarea {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 42px !important;
+  max-height: 90px !important;
+  resize: none !important;
+  padding: 10px 12px !important;
+  box-sizing: border-box !important;
+}
+
+.composer button,
+.composer .mic-button {
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 !important;
+}
+
+/* Remove excess spacing around the composer note */
+.composer-note {
+  margin: 4px 0 0 !important;
+  padding: 0 !important;
+  font-size: 10px !important;
+}
+
+/* Smaller screens */
+@media (max-width: 700px) {
+  .app-view-content:has(.chat-layout) {
+    height: calc(100dvh - 136px) !important;
+  }
+
+  .chat-layout {
+    padding: 8px !important;
+  }
+
+  .chat-column {
+    gap: 5px !important;
+  }
+
+  .message-list {
+    padding: 8px 4px !important;
+    gap: 10px !important;
+  }
+
+  .chat-column > div:has(textarea),
+  .chat-column > div:has(input) {
+    padding: 5px !important;
+  }
+}
+
+/* TWIGGY GENIE — EXTRA COMPACT CHAT */
+
+.chat-layout {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+}
+
+.chat-column {
+  gap: 4px !important;
+}
+
+.message-list {
+  padding-top: 5px !important;
+  padding-bottom: 5px !important;
+  gap: 8px !important;
+}
+
+.composer {
+  min-height: 46px !important;
+  padding: 4px !important;
+  gap: 6px !important;
+}
+
+.composer textarea {
+  min-height: 36px !important;
+  max-height: 65px !important;
+  padding: 7px 10px !important;
+}
+
+.composer button,
+.composer .mic-button {
+  width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  flex-basis: 36px !important;
+}
+
+.chat-column > div:has(textarea),
+.chat-column > div:has(input) {
+  padding: 5px !important;
+}
+
+@media (max-width: 700px) {
+  .chat-layout {
+    padding: 4px !important;
+  }
+}
+
+/* ===== COMPACT SINGLE-ROW HEADER ===== */
+
+.premium-topbar {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 18px !important;
+  min-height: 76px !important;
+  padding: 8px 24px !important;
+  box-sizing: border-box !important;
+}
+
+.topbar-left {
+  min-width: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+.header-navigation {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-wrap: nowrap !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+
+.header-navigation .primary-nav-item {
+  flex-shrink: 0 !important;
+  padding: 10px 12px !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+  font-size: 13px !important;
+}
+
+.premium-profile-actions {
+  flex-shrink: 0 !important;
+  gap: 10px !important;
+}
+
+@media (max-width: 1150px) {
+  .premium-topbar {
+    grid-template-columns: auto 1fr !important;
+    gap: 8px !important;
+  }
+
+  .header-navigation {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+    padding: 3px 0 !important;
+  }
+
+  .premium-profile-actions {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    justify-self: end !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .premium-topbar {
+    padding: 8px 10px !important;
+  }
+
+  .header-navigation .primary-nav-item {
+    padding: 8px !important;
+    font-size: 11px !important;
+  }
+
+  .premium-profile-actions .profile-name,
+  .premium-profile-actions .profile-dot {
+    display: none !important;
+  }
+}
+/* Move the AI chat workspace lower */
+.app-view-content:has(.chat-layout) {
+  padding-top: 28px !important;
+  box-sizing: border-box !important;
+}
+
+.chat-layout {
+  margin-top: 12px !important;
+}
+
+/* ===== TWIGGY GENIE HOME PAGE POLISH ===== */
+
+/* Improve readability over the food image */
+.home-hero-overlay {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.88) 0%,
+    rgba(0, 0, 0, 0.62) 48%,
+    transparent 100%
+  ) !important;
+}
+
+.home-hero-text-panel {
+  background: rgba(0, 0, 0, 0.58) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 18px;
+  padding: 28px !important;
+}
+
+.home-hero-text-panel h1 {
+  font-size: clamp(42px, 5vw, 64px) !important;
+  font-weight: 800 !important;
+}
+
+.home-hero-description {
+  color: #d1d5db !important;
+  font-size: 17px !important;
+  line-height: 1.6;
+}
+
+/* Premium Ask Twiggy Genie search bar */
+.home-prompt-form {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 760px;
+  padding: 10px 12px;
+  margin: 0 auto;
+  background: #171a17 !important;
+  border: 1px solid #343b32 !important;
+  border-radius: 16px !important;
+  box-sizing: border-box;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+}
+
+.home-prompt-form input {
+  flex: 1;
+  min-width: 0;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  color: #ffffff !important;
+  font-size: 15px;
+  padding: 10px !important;
+}
+
+.home-prompt-form input::placeholder {
+  color: #929b91 !important;
+}
+
+.home-prompt-form button {
+  background: #c9f45a !important;
+  color: #10140b !important;
+  border: none !important;
+  border-radius: 10px !important;
+  min-width: 42px;
+  min-height: 42px;
+  padding: 10px 14px !important;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.home-prompt-form button:hover {
+  background: #dcff78 !important;
+  transform: translateY(-1px);
+}
+
+/* Make suggestion chips look clickable */
+.home-example-prompts {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px !important;
+  margin-top: 22px !important;
+}
+
+.home-example-prompts button {
+  background: #20251f !important;
+  color: #e5e7eb !important;
+  border: 1px solid #41483d !important;
+  border-radius: 999px !important;
+  padding: 10px 16px !important;
+  font-size: 13px !important;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.home-example-prompts button:hover {
+  background: #30392a !important;
+  border-color: #c9f45a !important;
+  color: #c9f45a !important;
+}
+
+.home-disclaimer {
+  color: #929b91 !important;
+  font-size: 12px !important;
+  margin-top: 14px !important;
+}
+
+/* ===== HOME PAGE: PREMIUM SEARCH AND HERO ===== */
+
+.home-hero-overlay {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.90) 0%,
+    rgba(0, 0, 0, 0.72) 42%,
+    rgba(0, 0, 0, 0.18) 100%
+  ) !important;
+}
+
+.home-hero-text-panel {
+  max-width: 650px;
+  padding: 28px !important;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.48) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.home-hero-text-panel h1 {
+  font-size: clamp(40px, 5vw, 64px) !important;
+  line-height: 1.08 !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+}
+
+.home-hero-text-panel h1 span {
+  color: #c9f45a !important;
+}
+
+.home-hero-description {
+  color: #d1d5db !important;
+  font-size: 17px !important;
+  line-height: 1.6 !important;
+}
+
+/* Search bar */
+.home-hero-chatbox {
+  width: 100%;
+  max-width: 760px;
+  margin-top: 22px !important;
+}
+
+.home-hero-chat-form {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px !important;
+  align-items: center;
+  padding: 10px 12px !important;
+  background: #171a17 !important;
+  border: 1px solid #41483d !important;
+  border-radius: 16px !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+.home-hero-chat-form input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 10px !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  color: #ffffff !important;
+  font-size: 15px !important;
+  box-shadow: none !important;
+}
+
+.home-hero-chat-form input::placeholder {
+  color: #929b91 !important;
+}
+
+.home-hero-chat-form button {
+  width: 44px;
+  height: 44px;
+  border: none !important;
+  border-radius: 11px !important;
+  background: #c9f45a !important;
+  color: #10140b !important;
+  font-size: 25px !important;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.home-hero-chat-form button:hover:not(:disabled) {
+  background: #dcff78 !important;
+}
+
+.home-hero-chat-form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.home-hero-chat-form p {
+  grid-column: 1 / -1;
+  margin: 2px 4px 0 !important;
+  color: #a1a99e !important;
+  font-size: 12px !important;
+}
+
+/* Suggestion pills */
+.home-hero-suggestions {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px !important;
+  margin-top: 20px !important;
+}
+
+.home-hero-suggestions > span {
+  color: #c9f45a !important;
+  font-size: 12px !important;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.home-hero-suggestions button {
+  padding: 10px 15px !important;
+  border: 1px solid #41483d !important;
+  border-radius: 999px !important;
+  background: #20251f !important;
+  color: #e5e7eb !important;
+  font-size: 13px !important;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.home-hero-suggestions button:hover {
+  background: #30392a !important;
+  border-color: #c9f45a !important;
+  color: #c9f45a !important;
+}
+
+@media (max-width: 700px) {
+  .home-hero-text-panel {
+    padding: 18px !important;
+  }
+
+  .home-hero-suggestions {
+    gap: 8px !important;
+  }
+
+  .home-hero-suggestions button {
+    font-size: 12px !important;
+    padding: 8px 12px !important;
+  }
+}
+
+/* ===== TWIGGY HOME HERO — CLEAN CHAT LAYOUT ===== */
+
+.home-hero.home-hero-chat-layout {
+  position: relative !important;
+  min-height: 560px !important;
+  height: 560px !important;
+  overflow: hidden !important;
+}
+.home-hero-chat-layout .home-hero-image {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center 48% !important;
+}
+
+.home-hero-chat-layout .home-hero-overlay {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.76),
+    rgba(0, 0, 0, 0.42) 55%,
+    rgba(0, 0, 0, 0.16)
+  ) !important;
+}
+
+.home-hero-chat-layout .home-hero-content.home-chat-content {
+  position: absolute !important;
+top: 46% !important;  left: 7% !important;
+  right: 5% !important;
+transform: translateY(-39%) !important;  width: auto !important;
+  max-width: 760px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 18px !important;
+  z-index: 3 !important;
+}
+
+.home-hero-chat-layout .home-hero-text-panel {
+  width: 100% !important;
+  max-width: 720px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+.home-hero-chat-layout .home-hero-text-panel h1 {
+  max-width: 720px !important;
+  margin: 8px 0 !important;
+  font-size: clamp(32px, 4vw, 49px) !important;
+  line-height: 1.08 !important;
+}
+
+.home-hero-chat-layout .home-hero-description {
+  margin: 8px 0 0 !important;
+  font-size: 14px !important;
+}
+
+.home-hero-chat-layout .home-hero-chatbox {
+  width: 100% !important;
+  max-width: 640px !important;
+  margin: 0 !important;
+  padding: 16px !important;
+  background: rgba(15, 19, 15, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 17px !important;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25) !important;
+}
+
+.home-hero-chat-layout .home-hero-chat-form {
+  grid-template-columns: minmax(0, 1fr) 44px 44px !important;
+  gap: 9px !important;
+}
+
+.home-hero-chat-layout .home-hero-chat-form input {
+  grid-column: 1 !important;
+  min-width: 0 !important;
+}
+
+.home-hero-chat-layout .home-hero-chat-form .home-mic-button,
+.home-hero-chat-layout .home-hero-chat-form button[type="submit"] {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+}
+
+.home-hero-chat-layout .home-mic-button svg {
+  width: 23px !important;
+  height: 23px !important;
+  fill: none !important;
+  stroke: #10140b !important;
+  stroke-width: 1.8 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+.home-hero-chat-layout .home-hero-suggestions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+  margin-top: 14px !important;
+}
+
+.home-hero-chat-layout .home-hero-tagline {
+  position: absolute !important;
+  left: 7% !important;
+  bottom: 16px !important;
+  z-index: 3 !important;
+}
+
+@media (max-width: 700px) {
+  .home-hero.home-hero-chat-layout {
+    height: auto !important;
+    min-height: 650px !important;
+  }
+
+  .home-hero-chat-layout .home-hero-content.home-chat-content {
+    top: 50% !important;
+    left: 20px !important;
+    right: 20px !important;
+    transform: translateY(-45%) !important;
+    gap: 20px !important;
+  }
+
+  .home-hero-chat-layout .home-hero-text-panel h1 {
+    font-size: clamp(30px, 8vw, 40px) !important;
+  }
+
+  .home-hero-chat-layout .home-hero-chat-form {
+    grid-template-columns: minmax(0, 1fr) 38px 38px !important;
+  }
+
+  .home-hero-chat-layout .home-hero-chat-form .home-mic-button,
+  .home-hero-chat-layout .home-hero-chat-form button[type="submit"] {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+  }
+}
+
+/* ===== GLOBAL PAGE SCROLL FIX ===== */
+
+/* Allow the application to grow beyond the viewport */
+.app-shell {
+  height: auto !important;
+  min-height: 100vh !important;
+  overflow: visible !important;
+}
+
+/* Restore normal document scrolling */
+.app-body {
+  height: auto !important;
+  min-height: calc(100vh - 70px) !important;
+  overflow: visible !important;
+}
+
+.app-main-content {
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+
+.app-view-content {
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+
+.app-view-content > * {
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+
+/* Keep horizontal overflow from creating unwanted page width */
+html,
+body {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* ===== AI ASSISTANT — RESTORE CHAT WORKSPACE ===== */
+
+/* Constrain only the assistant page */
+.app-view-content:has(.chat-layout) {
+  display: flex !important;
+  flex-direction: column !important;
+  height: calc(100dvh - 154px) !important;
+  min-height: 450px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+/* Give the chat its available vertical space */
+.app-view-content:has(.chat-layout) > .chat-layout {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  justify-content: stretch !important;
+  box-sizing: border-box !important;
+}
+
+/* Conversation and composer layout */
+.chat-layout > .chat-column {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Show the welcome screen or conversation in the available space */
+.chat-column > :first-child {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}
+
+/* Restore internal message scrolling */
+.chat-column > .message-list {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+/* Keep the composer visible at the bottom */
+.chat-column > .chat-composer-inner {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  margin-top: auto !important;
+  position: relative !important;
+  z-index: 5 !important;
+}
+
+/* Mobile assistant layout */
+@media (max-width: 700px) {
+  .app-view-content:has(.chat-layout) {
+    height: calc(100dvh - 136px) !important;
+    min-height: 400px !important;
+  }
+}
+
+/* ===== AI ASSISTANT — EXPANDED CHAT SPACE ===== */
+
+.app-view-content:has(.chat-layout) {
+  display: flex !important;
+  flex-direction: column !important;
+  height: calc(100dvh - 125px) !important;
+  min-height: 550px !important;
+  padding-top: 42px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.app-view-content:has(.chat-layout) > .chat-layout {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  width: min(100%, 1100px) !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 auto !important;
+  overflow: hidden !important;
+}
+
+.chat-layout > .chat-column {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.chat-column > :first-child {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}
+
+.chat-column > .message-list {
+  flex: 1 1 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+.chat-column > .chat-composer-inner {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  margin-top: auto !important;
+  position: relative !important;
+  z-index: 5 !important;
+}
+
+@media (max-width: 700px) {
+  .app-view-content:has(.chat-layout) {
+    height: calc(100dvh - 110px) !important;
+    min-height: 450px !important;
+    padding-top: 16px !important;
+  }
+}
+
+/* ===== HOME HERO — LEFT ALIGNMENT ===== */
+
+.home-hero-chat-layout .home-hero-content.home-chat-content {
+  left: 3% !important;
+  right: auto !important;
+  width: 760px !important;
+  max-width: 90% !important;
+}
+
+.home-hero-chat-layout .home-hero-text-panel {
+  width: 100% !important;
+}
+
+.home-hero-chat-layout .home-hero-chatbox {
+  width: 100% !important;
+  max-width: 700px !important;
+}
+
+.home-hero-chat-layout .home-hero-tagline {
+  left: 3% !important;
+}
+
+@media (max-width: 700px) {
+  .home-hero-chat-layout .home-hero-content.home-chat-content {
+    left: 20px !important;
+    right: 20px !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+
+  .home-hero-chat-layout .home-hero-tagline {
+    left: 20px !important;
+  }
+}

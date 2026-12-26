@@ -75,6 +75,8 @@ async def search_restaurants(
     cuisine: str | None = None,
     min_rating: Annotated[float | None, Field(ge=0, le=5)] = None,
     max_price_band: Annotated[int | None, Field(ge=1, le=4)] = None,
+    max_dish_price: Annotated[int | None, Field(ge=0, le=100000)] = None,
+    min_spice_level: Annotated[int | None, Field(ge=0, le=5)] = None,
     max_eta_minutes: Annotated[int | None, Field(ge=1)] = None,
     only_open: bool = True,
     ctx: Context | None = None,
@@ -116,6 +118,8 @@ async def search_restaurants(
             max_price_band=max_price_band,
             max_eta_minutes=max_eta_minutes,
             only_open=only_open,
+            max_dish_price=max_dish_price,
+            min_spice_level=min_spice_level,
             db=db,
             current_user=user,
         )
@@ -131,6 +135,7 @@ async def get_menu(
     restaurant_id: str,
     min_price: Annotated[int | None, Field(ge=0)] = None,
     max_price: Annotated[int | None, Field(ge=0)] = None,
+    min_spice_level: Annotated[int | None, Field(ge=0, le=5)] = None,
     ctx: Context | None = None,
 ) -> dict:
     if min_price is not None and min_price < 0:
@@ -166,6 +171,7 @@ async def get_menu(
             restaurant_id=restaurant_id,
             min_price=min_price,
             max_price=max_price,
+            min_spice_level=min_spice_level,
             db=db,
             current_user=user,
         )

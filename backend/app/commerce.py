@@ -61,7 +61,19 @@ class PlaceOrderRequest(BaseModel):
 
 def _normalise(value: str | None) -> str:
     normalised = (value or "").strip().lower()
-    return normalised.replace("_", " ").replace("-", " ")
+    normalised = normalised.replace("_", " ").replace("-", " ")
+    normalised = " ".join(normalised.split())
+
+    city_aliases = {
+        "bangalore": "bengaluru",
+        "bengaluru": "bengaluru",
+    }
+
+    return city_aliases.get(normalised, normalised)
+
+
+def _same_city(first: str | None, second: str | None) -> bool:
+    return _normalise(first) == _normalise(second)
 
 
 def is_dish_safe(dish: Dish, user: User) -> bool:
@@ -281,6 +293,8 @@ def search_restaurants(
     cuisine: str | None = None,
     min_rating: float = Query(default=0, ge=0, le=5),
     max_price_band: int | None = Query(default=None, ge=1, le=4),
+    max_dish_price: int | None = None,
+    min_spice_level: int | None = None,
     max_eta_minutes: int | None = Query(default=None, ge=1),
     only_open: bool = True,
     db: Session = Depends(get_db),
@@ -313,8 +327,20 @@ def search_restaurants(
             Dish.restaurant_id == restaurant.id
         ).all()
         safe_dishes = [
-            dish for dish in dishes if is_dish_safe(dish, current_user)
-        ]
+    dish for dish in dishes
+    if is_dish_safe(dish, current_user)
+    and (
+        max_dish_price is None
+        or dish.price <= max_dish_price
+    )
+    and (
+        min_spice_level is None
+        or (
+            dish.spice_level is not None
+            and dish.spice_level >= min_spice_level
+        )
+    )
+]
 
         if not safe_dishes:
             continue
@@ -379,6 +405,7 @@ def get_menu(
     restaurant_id: str,
     min_price: int | None = Query(default=None, ge=0),
     max_price: int | None = Query(default=None, ge=0),
+    min_spice_level: int | None = Query(default=None, ge=0, le=5),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -404,6 +431,9 @@ def get_menu(
         query = query.filter(Dish.price >= min_price)
     if max_price is not None:
         query = query.filter(Dish.price <= max_price)
+
+    if min_spice_level is not None:
+        query = query.filter(Dish.spice_level >= min_spice_level)
 
     dishes = query.order_by(Dish.price.asc(), Dish.id.asc()).all()
     safe_dishes = [

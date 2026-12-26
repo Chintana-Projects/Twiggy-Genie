@@ -24,20 +24,26 @@ _JWT_LIKE_PATTERN = re.compile(
     r"\b[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b"
 )
 
+
 _POSITIVE_CONFIRMATION_PATTERN = re.compile(
     r"(?i)^\s*(?:"
-    r"yes(?:\s*,\s*(?:please\s*)?(?:"
-    r"place the order|"
+    r"yes(?:\s*,?\s*(?:please\s*)?(?:"
+    r"place(?:\s+the)?\s+order|"
     r"place it|"
-    r"confirm(?:\s+the)?(?:\s+additional)?(?:\s+[\w₹,]+)*\s+charge|"
-    r"confirm(?:\s+the)?\s+order"
+    r"confirm(?:\s+(?:my|the|this))?(?:\s+order)?|"
+    r"proceed"
     r"))?"
-    r"|confirm(?:ed)?"
-    r"|proceed"
-    r"|go ahead"
-    r"|sure"
+    r"|yeah|yep|sure|"
+    r"i\s+confirm(?:\s+(?:my|the|this))?(?:\s+order)?|"
+    r"confirm(?:\s+(?:my|the|this))?\s+order|"
+    r"place(?:\s+the)?\s+order|"
+    r"place it|"
+    r"go ahead(?:\s+and\s+place(?:\s+the)?\s+order)?|"
+    r"proceed(?:\s+with\s+the\s+order)?|"
+    r"confirm(?:\s+the)?(?:\s+additional)?(?:\s+[\w₹,]+)*\s+charge"
     r")\s*[.!]?\s*$"
 )
+
 _HIGH_VALUE_CONFIRMATION_PATTERN = re.compile(
     r"(?i)\b(?:confirm|proceed|place|approve)\b.{0,60}"
     r"\b(?:high|2000|2,000|extra|additional)\b"
@@ -307,6 +313,53 @@ def _get_pending_substitution_context(
 
     return context
 
+def _get_latest_search_filters(
+    history: list,
+    restaurant_id: str,
+) -> dict | None:
+    """Get filters from the latest restaurant search if it contains this restaurant."""
+    for entry in reversed(history):
+        if not isinstance(entry, Mapping):
+            continue
+
+        if entry.get("role") != "assistant":
+            continue
+
+        content = entry.get("content")
+        if not isinstance(content, str):
+            continue
+
+        marker = "Restaurant search filters:"
+        marker_position = content.rfind(marker)
+
+        if marker_position < 0:
+            continue
+
+        raw_json = content[
+            marker_position + len(marker):
+        ].strip()
+
+        try:
+            context = json.loads(raw_json)
+        except (json.JSONDecodeError, TypeError):
+            continue
+
+        if not isinstance(context, dict):
+            continue
+
+        restaurant_ids = context.get("restaurant_ids")
+        if not isinstance(restaurant_ids, list):
+            return None
+
+        if restaurant_id not in restaurant_ids:
+            return None
+
+        return {
+            "max_dish_price": context.get("max_dish_price"),
+            "min_spice_level": context.get("min_spice_level"),
+        }
+
+    return None
 
 def _get_latest_menu_context(
     history: list,
@@ -1833,6 +1886,7 @@ class AgentOrchestrator:
         profile_context: Mapping[str, Any] | None = None,
         action_policy: ActionPolicy | None = None,
         on_tool_event: Callable[[dict], Awaitable[None]] | None = None,
+        on_llm_usage: Callable[[dict[str, int]], None] | None = None,
     ) -> dict:
         if (
             isinstance(authenticated_user_id, bool)
@@ -2039,6 +2093,34 @@ class AgentOrchestrator:
                         "restaurant_id": restaurant_id,
                     },
                 )
+                            # Carry forward filters from the latest search for this restaurant.
+            restaurant_id = _extract_explicit_menu_restaurant_id(
+                current_message
+            )
+
+            if restaurant_id and intent.action == AgentAction.GET_MENU:
+                search_filters = _get_latest_search_filters(
+                    history,
+                    restaurant_id,
+                )
+
+                if search_filters is not None:
+                    menu_arguments = dict(intent.tool_arguments or {})
+                    menu_arguments["restaurant_id"] = restaurant_id
+
+                    if search_filters.get("max_dish_price") is not None:
+                        menu_arguments["max_price"] = search_filters[
+                            "max_dish_price"
+                        ]
+
+                    if search_filters.get("min_spice_level") is not None:
+                        menu_arguments["min_spice_level"] = search_filters[
+                            "min_spice_level"
+                        ]
+
+                    intent = intent.model_copy(
+                        update={"tool_arguments": menu_arguments}
+                    )
 
         else:
             try:
@@ -2165,6 +2247,7 @@ class AgentOrchestrator:
                                 if profile_context
                                 else None
                             ),
+                            usage_callback=on_llm_usage,
                         )
 
                 else:
@@ -2176,6 +2259,7 @@ class AgentOrchestrator:
                             if profile_context
                             else None
                         ),
+                        usage_callback=on_llm_usage,
                     )
 
             except Exception:
@@ -2360,6 +2444,18 @@ class AgentOrchestrator:
             waiting_for_confirmation=waiting_for_confirmation,
             success=success,
             error=error if not success else None,
+            search_filters=(
+                {
+                    key: intent.tool_arguments.get(key)
+                    for key in ("max_dish_price", "min_spice_level")
+                    if intent.tool_arguments.get(key) is not None
+                }
+                if (
+                    intent.action == AgentAction.SEARCH_RESTAURANTS
+                    and isinstance(intent.tool_arguments, Mapping)
+                )
+                else None
+            ),
         )
 
     
@@ -2377,6 +2473,7 @@ class AgentOrchestrator:
         success: bool = True,
         error: str | None = None,
         history_context: str | None = None,
+        search_filters: dict | None = None,
     ) -> dict:
         history_assistant_response = response
 
@@ -2400,15 +2497,29 @@ class AgentOrchestrator:
                     and isinstance(item.get("name"), str)
                 ]
 
-                if references:
-                    history_assistant_response = (
-                        response
-                        + "\nRestaurant search context: "
-                        + json.dumps(
-                            references,
-                            ensure_ascii=False,
-                        )
-                    )
+                history_assistant_response = (
+    response
+    + "\nRestaurant search context: "
+    + json.dumps(references, ensure_ascii=False)
+)
+                search_context = {
+    "restaurant_ids": [item["id"] for item in references],
+    "max_dish_price": (
+        search_filters.get("max_dish_price")
+        if isinstance(search_filters, dict)
+        else None
+    ),
+    "min_spice_level": (
+        search_filters.get("min_spice_level")
+        if isinstance(search_filters, dict)
+        else None
+    ),
+}
+                history_assistant_response += (
+    "\nRestaurant search filters: "
+    + json.dumps(search_context, ensure_ascii=False, separators=(",", ":"))
+)
+
 
         # Preserve the safe, filtered menu context.
         if (

@@ -1,5 +1,7 @@
 
 import { BrandLogo } from './BrandLogo'
+import { PrimaryNavigation } from './PrimaryNavigation'
+import type { AppView } from './PrimaryNavigation'
 
 type AppHeaderProps = {
   sidebarOpen: boolean
@@ -7,6 +9,8 @@ type AppHeaderProps = {
   userName: string
   onLogout: () => void
   onCartToggle: () => void
+  activeView: AppView
+  onNavigate: (view: AppView) => void
 }
 
 export function AppHeader({
@@ -15,6 +19,8 @@ export function AppHeader({
   userName,
   onLogout,
   onCartToggle,
+  activeView,
+  onNavigate,
 }: AppHeaderProps) {
   return (
     <header className="topbar premium-topbar" aria-label="Application header">
@@ -35,6 +41,11 @@ export function AppHeader({
           <BrandLogo size="sm" showTagline />
         </a>
       </div>
+
+      <PrimaryNavigation
+        activeView={activeView}
+        onNavigate={onNavigate}
+      />
 
       <div className="profile-actions premium-profile-actions">
         <span className="profile-dot" aria-hidden="true" />

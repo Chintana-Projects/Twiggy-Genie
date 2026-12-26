@@ -30,7 +30,7 @@ export function PrimaryNavigation({
   onNavigate,
 }: PrimaryNavigationProps) {
   return (
-    <nav className="primary-navigation" aria-label="Main navigation">
+    <nav className="primary-navigation header-navigation" aria-label="Main navigation">
       {navigationItems.map((item) => (
         <button
           key={item.id}

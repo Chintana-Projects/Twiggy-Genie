@@ -116,6 +116,41 @@ export function ChatWorkspace({
 }: ChatWorkspaceProps) {
   const messageListRef = useRef<HTMLDivElement>(null)
 const latestMessageRef = useRef<HTMLElement>(null)
+  const spokenMessageIdsRef = useRef<Set<string>>(new Set())
+
+  // Speak each completed assistant response once.
+  useEffect(() => {
+    if (!('speechSynthesis' in window)) return
+
+    const latestMessage = messages[messages.length - 1]
+
+    if (
+      !latestMessage ||
+      latestMessage.role !== 'assistant' ||
+      processing ||
+      latestMessage.waitingForClarification ||
+      latestMessage.waitingForConfirmation ||
+      spokenMessageIdsRef.current.has(latestMessage.id)
+    ) {
+      return
+    }
+
+    const text = latestMessage.content.trim()
+    if (!text) return
+
+    spokenMessageIdsRef.current.add(latestMessage.id)
+
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = 'en-IN'
+    utterance.rate = 1
+    utterance.pitch = 1
+
+    window.speechSynthesis.speak(utterance)
+
+    return () => {
+      // Do not cancel speech when the component updates.
+    }
+  }, [messages, processing])
 const suppressAutoScrollRef = useRef(false)
 
   // Scroll to the latest message whenever chat content changes.
@@ -263,14 +298,15 @@ const handleStructuredAction = (
           </div>
         ) : null}
 
-        <ChatComposer
-          onSubmit={onSubmit}
-          processing={processing}
-        />
-
-        <p className="composer-note">
-          Twiggy Genie can make mistakes. Confirm details before ordering.
-        </p>
+        <div className="chat-composer-inner">
+  <ChatComposer
+    onSubmit={onSubmit}
+    processing={processing}
+  />
+  <p className="composer-note">
+    Confirm restaurant and order details before ordering.
+  </p>
+</div>
       </section>
     </main>
   )

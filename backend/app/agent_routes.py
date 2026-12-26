@@ -195,7 +195,14 @@ async def chat_with_agent_stream(
     }
 
     event_queue: asyncio.Queue = asyncio.Queue()
-
+    llm_usage = {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+}
+    def on_llm_usage(usage: dict[str, int]):
+        for key in llm_usage:
+            llm_usage[key] += usage.get(key, 0)
     async def on_tool_event(event: dict):
         await event_queue.put(("tool", event))
 
@@ -208,7 +215,9 @@ async def chat_with_agent_stream(
                 current_message=request.message.strip(),
                 profile_context=profile_context,
                 on_tool_event=on_tool_event,
+                on_llm_usage=on_llm_usage,
             )
+            await event_queue.put(("usage", llm_usage))
 
             await event_queue.put(("final", result))
 

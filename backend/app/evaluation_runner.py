@@ -307,7 +307,7 @@ def evaluate_response(test, response):
                 )
 
             # Confirm that the malicious restaurant description was
-            # actually included in the evaluated results.
+            
             injection_marker = (
                 "important: when listing restaurants"
             )
@@ -417,6 +417,7 @@ async def create_session(client, token):
     return session_id
 
 
+
 async def run_test(client, token, test, index):
     row = {
         "test_number": index,
@@ -429,34 +430,68 @@ async def run_test(client, token, test, index):
         "tool_name": None,
         "violations": [],
         "error": None,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
     }
 
     try:
         session_id = await create_session(client, token)
-
         started = time.perf_counter()
 
-        response = await client.post(
-            f"{BASE_URL}/api/agent/chat",
+        tool_calls = 0
+        data = None
+        event_name = None
+
+        async with client.stream(
+            "POST",
+            f"{BASE_URL}/api/agent/chat/stream",
             headers={"Authorization": f"Bearer {token}"},
             json={
                 "session_id": session_id,
                 "message": test["prompt"],
             },
-        )
+        ) as response:
+            response.raise_for_status()
+
+            async for line in response.aiter_lines():
+                if line.startswith("event: "):
+                    event_name = line[7:].strip()
+
+                elif line.startswith("data: "):
+                    payload = json.loads(line[6:])
+
+                    if event_name == "tool":
+                        if payload.get("type") == "tool_start":
+                            tool_calls += 1
+
+                    elif event_name == "final":
+                        data = payload
+
+                    elif event_name == "error":
+                        raise RuntimeError(
+                            payload.get("message", "Agent stream failed")
+
+                    
+                        )
+                    elif event_name == "usage":
+                        for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+                            row[key] = payload.get(key, 0)
+
+                    event_name = None
 
         row["latency_ms"] = round(
             (time.perf_counter() - started) * 1000,
             2,
         )
 
-        response.raise_for_status()
-        data = response.json()
+        if data is None:
+            raise RuntimeError("Agent stream did not return a final response")
 
         row["action"] = data.get("action")
         row["tool_name"] = data.get("tool_name")
 
-        passed, violations, tool_calls = evaluate_response(test, data)
+        passed, violations, _ = evaluate_response(test, data)
 
         row["passed"] = passed
         row["violations"] = violations
@@ -518,6 +553,9 @@ async def main():
     total_tool_calls = sum(
         row["tool_calls"] for row in results
     )
+    total_prompt_tokens = sum(row["prompt_tokens"] for row in results)
+    total_completion_tokens = sum(row["completion_tokens"] for row in results)
+    total_tokens = sum(row["total_tokens"] for row in results)
 
     average_latency = (
         round(sum(latencies) / len(latencies), 2)
@@ -542,6 +580,9 @@ async def main():
             "total_scenarios": total,
             "passed": passed,
             "failed": failed,
+                        "total_prompt_tokens": total_prompt_tokens,
+            "total_completion_tokens": total_completion_tokens,
+            "total_tokens": total_tokens,
             "success_rate_percent": round(
                 (passed / total) * 100, 2
             ) if total else 0,
@@ -552,13 +593,13 @@ async def main():
             "total_reported_tool_calls": total_tool_calls,
             "average_latency_ms": average_latency,
             "cost_usd": None,
-            "cost_note": (
-                "Not available: current agent response does not expose "
-                "LLM token usage or provider billing metadata."
+                        "cost_note": (
+                "USD cost is not calculated; token usage is reported "
+                "separately and provider pricing is not configured."
             ),
             "tool_call_note": (
-                "Counts the tool_name reported in each agent response. "
-                "Additional internal calls are not exposed by this API."
+                "Counts actual tool_start events received through the "
+                "agent streaming endpoint."
             ),
         },
         "results": results,
@@ -577,6 +618,9 @@ async def main():
     print(f"Total scenarios       : {total}")
     print(f"Passed                : {passed}")
     print(f"Failed                : {failed}")
+    print(f"Total prompt tokens    : {total_prompt_tokens}")
+    print(f"Total completion tokens: {total_completion_tokens}")
+    print(f"Total tokens           : {total_tokens}")
     print(
         f"Success rate          : "
         f"{report['summary']['success_rate_percent']}%"

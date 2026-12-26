@@ -30,6 +30,8 @@ class SearchRestaurantsArguments(StrictModel):
     cuisine: Annotated[str | None, Field(max_length=100)] = None
     min_rating: Annotated[float | None, Field(ge=0, le=5)] = None
     max_price_band: Annotated[int | None, Field(ge=1, le=4)] = None
+    max_dish_price: Annotated[int | None, Field(ge=0, le=100000)] = None
+    min_spice_level: Annotated[int | None, Field(ge=0, le=5)] = None
     max_eta_minutes: Annotated[int | None, Field(ge=1, le=1440)] = None
     only_open: bool = True
 
@@ -38,6 +40,7 @@ class GetMenuArguments(StrictModel):
     restaurant_id: Annotated[str, Field(min_length=1, max_length=100)]
     min_price: Annotated[int | None, Field(ge=0, le=100000)] = None
     max_price: Annotated[int | None, Field(ge=0, le=100000)] = None
+    min_spice_level: Annotated[int | None, Field(ge=0, le=5)] = None
 
     @model_validator(mode="after")
     def validate_price_range(self):

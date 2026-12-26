@@ -9,7 +9,7 @@ from typing import Any
 from google.genai import types
 from pydantic import ValidationError
 
-from .commerce import is_dish_safe
+from .commerce import _normalise, is_dish_safe
 from .config import get_llm_model, get_llm_temperature
 from .database import SessionLocal
 from .llm_client import GeminiProviderError, create_gemini_client
@@ -251,14 +251,19 @@ Return tool_arguments for the selected action.
 
 For SEARCH_RESTAURANTS, use saved city and diet context; do not add a city or diet argument
 unless the tool schema explicitly supports it. Search arguments may include cuisine,
-min_rating, max_price_band, max_eta_minutes and only_open.
-
-
+min_rating, max_price_band, max_dish_price, min_spice_level, max_eta_minutes and only_open.
 
 IMPORTANT: max_price_band must be an integer from 1 to 4.
 Never return 0, 5, or any value outside this range.
-For requests with a budget, select the closest matching price band
-within the allowed range. Do not invent additional price bands.
+Use max_price_band only for restaurant-level price categories.
+
+Use max_dish_price for an explicit maximum individual dish price in rupees.
+For example, "under ₹300" means max_dish_price=300.
+Do not convert a rupee budget into max_price_band.
+
+Use min_spice_level for explicit spice preferences.
+The spice scale is 0–5; "spicy", "hot", "teekha" or "masaledar" means min_spice_level=3.
+Omit these filters when the user has not requested them.
 
 The cuisine argument means a cuisine style such as South Indian or North Indian.
 Do not set cuisine to "veg", "vegetarian", "nonveg", "jain" or another diet name.
@@ -388,6 +393,57 @@ def _normalize_payload(
                     )
 
                 arguments["max_price_band"] = numeric_band
+                # Validate individual dish budget.
+            max_dish_price = arguments.get("max_dish_price")
+
+            if max_dish_price is not None:
+                if isinstance(max_dish_price, bool):
+                    raise ValueError("max_dish_price must be an integer")
+
+                if isinstance(max_dish_price, str):
+                    if not max_dish_price.strip().isdigit():
+                        raise ValueError("max_dish_price must be an integer")
+
+                try:
+                    numeric_price = int(max_dish_price)
+                except (ValueError, TypeError, OverflowError) as exc:
+                    raise ValueError(
+                        "max_dish_price must be between 0 and 100000"
+                    ) from exc
+
+                if isinstance(max_dish_price, float) and not max_dish_price.is_integer():
+                    raise ValueError("max_dish_price cannot contain decimals")
+
+                if not 0 <= numeric_price <= 100000:
+                    raise ValueError("max_dish_price must be between 0 and 100000")
+
+                arguments["max_dish_price"] = numeric_price
+
+            # Validate spice level.
+            min_spice_level = arguments.get("min_spice_level")
+
+            if min_spice_level is not None:
+                if isinstance(min_spice_level, bool):
+                    raise ValueError("min_spice_level must be an integer")
+
+                if isinstance(min_spice_level, str):
+                    if not min_spice_level.strip().isdigit():
+                        raise ValueError("min_spice_level must be an integer")
+
+                try:
+                    numeric_spice = int(min_spice_level)
+                except (ValueError, TypeError, OverflowError) as exc:
+                    raise ValueError(
+                        "min_spice_level must be between 0 and 5"
+                    ) from exc
+
+                if isinstance(min_spice_level, float) and not min_spice_level.is_integer():
+                    raise ValueError("min_spice_level cannot contain decimals")
+
+                if not 0 <= numeric_spice <= 5:
+                    raise ValueError("min_spice_level must be between 0 and 5")
+
+                arguments["min_spice_level"] = numeric_spice
 
     if normalized.get("action") == "TRACK_ORDER":
         arguments = normalized.get("tool_arguments")
@@ -789,13 +845,11 @@ def _resolve_dish_from_database(
         # Restrict all restaurant resolution to the authenticated user's city.
         restaurants = db.query(Restaurant).all()
 
-        city_normalized = _normalize_dish_name(city)
-
         city_restaurants = [
-            restaurant
-            for restaurant in restaurants
-            if _normalize_dish_name(restaurant.city) == city_normalized
-        ]
+    restaurant
+    for restaurant in restaurants
+    if _normalise(restaurant.city) == _normalise(city)
+]
 
         if restaurant_id:
             restaurant = next(
@@ -1376,7 +1430,18 @@ def _extract_deterministic_search_intent(
         r"\b(?:restaurants?|places?)\s+"
         r"(?:mere\s+paas|aas\s+paas|pass\s+mein)\b"
         r"|"
+                # Healthy / lighter meal discovery
+        r"\b(?:healthy|healthier|nutritious|light)\s+"
+        r"(?:meals?|food|dishes|options?)\b"
+        r"|"
+        r"\b(?:eat\s+healthy|healthy\s+meals?)\b"
+        r"|"
         # Hinglish discovery
+        r"\b(?:suggest|recommend|find|search|show)\s+"
+        r"(?:(?:karo|kar|please)\s+)?"
+        r"(?:(?:spicy|healthy|vegetarian|veg|non[- ]?veg)\s+)*"
+        r"(?:food|khana|khane|restaurants?|dishes|options?)\b"
+        r"|"
         r"\brestaurants?\s+(?:dikhao|batao|suggest\s+karo|"
         r"recommend\s+karo|dhoondo|search\s+karo)\b"
         r"|"
@@ -1400,17 +1465,43 @@ def _extract_deterministic_search_intent(
     arguments: dict[str, Any] = {}
 
     cuisine_patterns = [
-        (r"\bsouth\s+indian\b", "South Indian"),
-        (r"\bnorth\s+indian\b", "North Indian"),
-        (r"\bchinese\b", "Chinese"),
-        (r"\bstreet\s+food\b", "Street Food"),
-        (r"\bdesserts?\b|\bsweet\s+shops?\b", "Desserts"),
-    ]
+    (r"\bsouth\s+indian\b", "South Indian"),
+    (r"\bnorth\s+indian\b", "North Indian"),
+    (r"\bchinese\b", "Chinese"),
+    (r"\bstreet\s+food\b", "Street Food"),
+    (r"\bdesserts?\b|\bsweet\s+shops?\b", "Desserts"),
+]
+    healthy_request = bool(re.search(
+        r"(?i)\b(healthy|healthier|nutritious|light\s+meals?|"
+        r"healthy\s+meals?|eat\s+healthy)\b",
+        message,
+    ))
 
     for pattern, cuisine in cuisine_patterns:
         if re.search(pattern, message, re.IGNORECASE):
             arguments["cuisine"] = cuisine
             break
+
+        # Dish-level budget filter (not restaurant price band).
+    budget_match = re.search(
+        r"(?i)(?:under|below|less\s+than|within|up\s+to|upto|"
+        r"budget(?:\s+of)?|ke\s+andar)\s*"
+        r"(?:₹|rs\.?|inr)?\s*(\d+)"
+        r"|(?:₹|rs\.?|inr)\s*(\d+)",
+        message,
+    )
+
+    if budget_match:
+        arguments["max_dish_price"] = int(
+            budget_match.group(1) or budget_match.group(2)
+        )
+
+    # Spicy means spice level 3 or higher on our 0–5 scale.
+    if re.search(
+        r"(?i)\b(spicy|spicier|hot|teekha|tikha|masaledar)\b",
+        message,
+    ):
+        arguments["min_spice_level"] = 3
 
 
 
@@ -1655,6 +1746,7 @@ async def recognize_intent(
     recent_history: Sequence[Mapping[str, Any]] | None = None,
     profile_context: Mapping[str, Any] | None = None,
     response_generator: Callable[[str], Awaitable[Any]] | None = None,
+    usage_callback: Callable[[dict[str, int]], None] | None = None,
 ) -> AgentIntent:
 
     if (
@@ -1795,13 +1887,25 @@ async def recognize_intent(
             client = create_gemini_client()
 
             response = await client.aio.models.generate_content(
-                model=get_llm_model(),
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    temperature=get_llm_temperature(),
-                    response_mime_type="application/json",
-                ),
-            )
+    model=get_llm_model(),
+    contents=prompt,
+    config=types.GenerateContentConfig(
+        temperature=get_llm_temperature(),
+        response_mime_type="application/json",
+    ),
+)
+            usage = getattr(response, "usage_metadata", None)
+
+            if usage is not None and usage_callback is not None:
+                prompt_tokens = getattr(usage, "prompt_token_count", 0) or 0
+                completion_tokens = getattr(usage, "candidates_token_count", 0) or 0
+                total_tokens = getattr(usage, "total_token_count", 0) or 0
+
+                usage_callback({
+                    "prompt_tokens": prompt_tokens,
+                    "completion_tokens": completion_tokens,
+                    "total_tokens": total_tokens,
+                })
 
             raw_response = response.text
 
