@@ -384,6 +384,8 @@ async def create_eval_user(client):
         "diet": "veg",
         "allergens": ["peanut"],
         "budget": 500,
+        "lat": 12.96801,
+        "lng": 77.58710,
     }
 
     response = await client.post(

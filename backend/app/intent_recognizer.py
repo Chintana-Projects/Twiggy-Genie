@@ -1486,7 +1486,7 @@ def _extract_deterministic_search_intent(
     budget_match = re.search(
         r"(?i)(?:under|below|less\s+than|within|up\s+to|upto|"
         r"budget(?:\s+of)?|ke\s+andar)\s*"
-        r"(?:₹|rs\.?|inr)?\s*(\d+)"
+        r"(?:₹|rs\.?|inr)?\s*(\d+)(?!\d)(?!\s*minutes?\b)"
         r"|(?:₹|rs\.?|inr)\s*(\d+)",
         message,
     )
