@@ -1,0 +1,358 @@
+
+/* ========================================
+   TWIGGY GENIE — DARK FOOD DISCOVERY
+======================================== */
+
+.dish-discovery-page {
+  width: 100%;
+  min-height: 100%;
+  padding: 38px 5% 55px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(75, 119, 88, 0.19), transparent 48%),
+    #101f19;
+  color: #f5f2e9;
+  font-family: 'DM Sans', sans-serif;
+}
+
+/* HEADER */
+
+.dish-discovery-header {
+  max-width: 760px;
+  margin: 0 auto 45px;
+  text-align: center;
+}
+
+.menu-eyebrow {
+  display: inline-block;
+  color: #a5b8a6;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.dish-discovery-header h1 {
+  margin: 15px 0 12px;
+  color: #f5f2e9;
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 800;
+  letter-spacing: -2.5px;
+  line-height: 1.12;
+}
+
+.dish-discovery-header h1 span {
+  color: #a5c49e;
+}
+
+.dish-discovery-header > p {
+  max-width: 550px;
+  margin: 0 auto;
+  color: #a9b5ab;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* CATEGORY SECTION */
+
+.dish-category-section {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.dish-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 23px;
+}
+
+.dish-section-heading h2 {
+  margin: 7px 0 0;
+  color: #f5f2e9;
+  font-family: 'Manrope', sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.dish-category-count {
+  padding-bottom: 4px;
+  color: #a5b8a6;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* CATEGORY GRID */
+
+.dish-category-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+/* CATEGORY CARD */
+
+.dish-category-card {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(165, 196, 158, 0.15);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #203d2e, #172d22);
+  color: #f5f2e9;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+.dish-category-card:hover {
+  transform: translateY(-5px);
+  border-color: #91b58a;
+  box-shadow: 0 16px 35px rgba(0, 0, 0, 0.3);
+}
+
+.dish-category-card:focus-visible {
+  outline: 3px solid #a5c49e;
+  outline-offset: 4px;
+}
+
+/* FOOD IMAGE */
+
+.dish-category-image {
+  position: relative;
+  height: 200px;
+  overflow: hidden;
+  background: #263e30;
+}
+
+.dish-category-image::after {
+  position: absolute;
+  inset: 35% 0 0;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(8, 20, 13, 0.55)
+  );
+  content: '';
+  pointer-events: none;
+}
+
+.dish-category-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 350ms ease;
+}
+
+.dish-category-card:hover .dish-category-image img {
+  transform: scale(1.07);
+}
+
+/* IMAGE LABELS */
+
+.dish-category-tag {
+  position: absolute;
+  z-index: 1;
+  top: 13px;
+  left: 13px;
+  padding: 6px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 20px;
+  background: rgba(16, 31, 25, 0.88);
+  color: #d8e8d1;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  backdrop-filter: blur(8px);
+}
+
+.dish-category-arrow {
+  position: absolute;
+  z-index: 1;
+  right: 14px;
+  bottom: 13px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  background: rgba(16, 31, 25, 0.55);
+  color: #fff;
+  font-size: 19px;
+  transition:
+    background 180ms ease,
+    transform 180ms ease;
+}
+
+.dish-category-card:hover .dish-category-arrow {
+  transform: translate(2px, -2px);
+  background: #a5c49e;
+  color: #14251b;
+}
+
+/* CATEGORY TEXT */
+
+.dish-category-info {
+  padding: 17px 18px 20px;
+}
+
+.dish-category-info h3 {
+  margin: 0 0 6px;
+  color: #f5f2e9;
+  font-family: 'Manrope', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.dish-category-info p {
+  margin: 0;
+  color: #afc0b1;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* FOOTER CTA */
+
+.dish-discovery-footer {
+  max-width: 1200px;
+  margin: 45px auto 0;
+  padding: 30px 20px;
+  border: 1px solid rgba(165, 196, 158, 0.17);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at center, rgba(93, 133, 95, 0.2), transparent 75%),
+    #192f23;
+  text-align: center;
+}
+
+.dish-discovery-footer > span {
+  color: #a5c49e;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.8px;
+}
+
+.dish-discovery-footer h2 {
+  margin: 10px 0 7px;
+  color: #f5f2e9;
+  font-family: 'Manrope', sans-serif;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.dish-discovery-footer p {
+  margin: 0;
+  color: #afc0b1;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* TABLET */
+
+@media (max-width: 900px) {
+  .dish-discovery-page {
+    padding: 32px 4% 45px;
+  }
+
+  .dish-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px;
+  }
+
+  .dish-category-image {
+    height: 175px;
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 560px) {
+  .dish-discovery-page {
+    padding: 27px 16px 35px;
+  }
+
+  .dish-discovery-header {
+    margin-bottom: 32px;
+  }
+
+  .dish-discovery-header h1 {
+    font-size: 36px;
+    letter-spacing: -1.7px;
+  }
+
+  .dish-discovery-header > p {
+    font-size: 12px;
+  }
+
+  .dish-section-heading {
+    margin-bottom: 17px;
+  }
+
+  .dish-section-heading h2 {
+    font-size: 21px;
+  }
+
+  .dish-category-grid {
+    gap: 12px;
+  }
+
+  .dish-category-image {
+    height: 125px;
+  }
+
+  .dish-category-info {
+    padding: 12px;
+  }
+
+  .dish-category-info h3 {
+    font-size: 14px;
+  }
+
+  .dish-category-info p {
+    font-size: 10px;
+  }
+
+  .dish-category-tag {
+    top: 8px;
+    left: 8px;
+    padding: 5px 8px;
+    font-size: 8px;
+  }
+
+  .dish-category-arrow {
+    right: 8px;
+    bottom: 8px;
+    width: 27px;
+    height: 27px;
+    font-size: 15px;
+  }
+
+  .dish-discovery-footer {
+    margin-top: 30px;
+    padding: 22px 14px;
+  }
+
+  .dish-discovery-footer h2 {
+    font-size: 19px;
+  }
+}
+
+/* REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+  .dish-category-card,
+  .dish-category-image img,
+  .dish-category-arrow {
+    transition: none;
+  }
+}

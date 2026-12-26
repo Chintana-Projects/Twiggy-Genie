@@ -9146,1710 +9146,6 @@ body {
 .message-list > :last-child {
   scroll-margin-bottom: 24px;
 }
-/* TWIGGY GENIE — THEMED MENU RESULTS */
-
-.result-card {
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-  padding: 20px;
-  margin: 16px 0;
-  overflow: hidden;
-  border-radius: 16px;
-  background: #F4F2E9;
-  color: #173B2D;
-}
-
-.result-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(32, 75, 57, 0.2);
-}
-
-.result-heading > span {
-  color: #204B39;
-  font-size: 17px;
-  font-weight: 700;
-}
-
-.result-heading > strong {
-  color: #778078;
-  font-size: 13px;
-}
-
-.result-card .preview-address {
-  margin: 8px 0 14px;
-  color: #65736A;
-  font-size: 13px;
-}
-
-.result-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-}
-
-.result-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  padding: 15px;
-  border: 1px solid rgba(32, 75, 57, 0.16);
-  border-radius: 12px;
-  background: #EBE9DE;
-  transition: background 0.2s ease, border-color 0.2s ease;
-}
-
-.result-row:hover {
-  background: #E4E6D9;
-  border-color: rgba(32, 75, 57, 0.38);
-}
-
-.result-row > div:first-child {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-}
-
-.result-row > div:first-child > strong {
-  color: #173B2D;
-  font-size: 14px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
-.result-row > div:first-child > span {
-  color: #52665A;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.result-row > div:first-child > small {
-  color: #778078;
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.result-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 7px;
-  min-width: 110px;
-  text-align: right;
-}
-
-.result-meta > span {
-  color: #65736A;
-  font-size: 12px;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.result-meta > span:first-child {
-  color: #204B39;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.result-action-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 36px;
-  padding: 8px 13px;
-  border: 1px solid #204B39;
-  border-radius: 9px;
-  background: #204B39;
-  color: #F4F2E9;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
-}
-
-.result-action-button:hover:not(:disabled) {
-  background: #173B2D;
-  transform: translateY(-1px);
-}
-
-.result-action-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.result-empty {
-  padding: 16px;
-  color: #778078;
-  text-align: center;
-}
-
-/* Responsive menu layout */
-@media (max-width: 600px) {
-  .result-card {
-    padding: 13px;
-  }
-
-  .result-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding: 13px;
-  }
-
-  .result-meta {
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    gap: 9px 13px;
-    min-width: 0;
-    text-align: left;
-  }
-
-  .result-meta > span {
-    white-space: normal;
-  }
-
-  .result-meta > span:first-child {
-    font-size: 14px;
-  }
-
-  .result-heading > span {
-    font-size: 15px;
-  }
-}
-/* TWIGGY GENIE — COMPACT MENU CARDS */
-
-.result-card {
-  padding: 16px;
-}
-
-.result-heading {
-  margin-bottom: 10px;
-  padding-bottom: 9px;
-}
-
-.result-list {
-  gap: 8px;
-}
-
-.result-row {
-  padding: 11px 13px;
-  gap: 12px;
-  border-radius: 10px;
-}
-
-.result-row > div:first-child {
-  gap: 4px;
-}
-
-.result-row > div:first-child > strong {
-  font-size: 13px;
-  line-height: 1.35;
-}
-
-.result-row > div:first-child > span {
-  font-size: 11.5px;
-  line-height: 1.4;
-}
-
-.result-row > div:first-child > small {
-  font-size: 10.5px;
-  line-height: 1.35;
-}
-
-.result-meta {
-  gap: 5px;
-  min-width: 100px;
-}
-
-.result-meta > span {
-  font-size: 11px;
-}
-
-.result-meta > span:first-child {
-  font-size: 14px;
-}
-
-.result-action-button {
-  min-height: 32px;
-  padding: 6px 10px;
-  font-size: 11px;
-}
-
-@media (max-width: 600px) {
-  .result-card {
-    padding: 11px;
-  }
-
-  .result-row {
-    padding: 11px;
-    gap: 9px;
-  }
-
-  .result-meta {
-    gap: 8px 11px;
-  }
-}
-/* MENU CARDS — REDUCE HEIGHT ONLY */
-
-.result-list {
-  gap: 7px;
-}
-
-.result-row {
-  padding-top: 9px;
-  padding-bottom: 9px;
-  gap: 12px;
-}
-
-.result-row > div:first-child {
-  gap: 3px;
-}
-
-.result-row > div:first-child > strong {
-  line-height: 1.25;
-}
-
-.result-row > div:first-child > span {
-  line-height: 1.25;
-}
-
-.result-row > div:first-child > small {
-  line-height: 1.25;
-}
-
-.result-meta {
-  gap: 4px;
-}
-
-.result-meta > span {
-  line-height: 1.2;
-}
-
-.result-action-button {
-  min-height: 30px;
-  padding-top: 5px;
-  padding-bottom: 5px;
-}
-/* TWIGGY GENIE — RESTAURANT THREE-COLUMN GRID */
-
-/* Restaurant results only */
-.result-card[aria-label="Restaurant results"] .result-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  align-items: stretch;
-}
-
-/* Individual restaurant cards */
-.result-card[aria-label="Restaurant results"] .result-row {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  padding: 15px;
-  box-sizing: border-box;
-  border-radius: 12px;
-  background: #EBE9DE;
-  border: 1px solid rgba(32, 75, 57, 0.16);
-}
-
-/* Restaurant details */
-.result-card[aria-label="Restaurant results"] .result-row > div:first-child {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-}
-
-.result-card[aria-label="Restaurant results"] .result-row > div:first-child > strong {
-  color: #173B2D;
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-.result-card[aria-label="Restaurant results"] .result-row > div:first-child > span,
-.result-card[aria-label="Restaurant results"] .result-row > div:first-child > small {
-  color: #65736A;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-/* Restaurant metadata and View Menu button */
-.result-card[aria-label="Restaurant results"] .result-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  min-width: 0;
-  text-align: left;
-}
-
-.result-card[aria-label="Restaurant results"] .result-action-button {
-  width: 100%;
-  min-height: 35px;
-  justify-content: center;
-}
-
-/* Tablet: two columns */
-@media (max-width: 900px) {
-  .result-card[aria-label="Restaurant results"] .result-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* Mobile: one column */
-@media (max-width: 560px) {
-  .result-card[aria-label="Restaurant results"] .result-list {
-    grid-template-columns: 1fr;
-  }
-}/* TWIGGY GENIE — RECTANGULAR RESTAURANT CARDS */
-
-.result-card[aria-label="Restaurant results"] .result-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: min-content;
-  align-items: start;
-  gap: 12px;
-}
-
-.result-card[aria-label="Restaurant results"] .result-row {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: stretch;
-  gap: 10px;
-
-  height: auto;
-  min-height: 0;
-  padding: 12px;
-  margin: 0;
-  box-sizing: border-box;
-
-  background: #EBE9DE;
-  border: 1px solid rgba(32, 75, 57, 0.18);
-  border-radius: 11px;
-}
-
-/* Remove unnecessary vertical spacing */
-.result-card[aria-label="Restaurant results"] .result-row > div:first-child {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
-  min-height: 0;
-}
-
-.result-card[aria-label="Restaurant results"] .result-meta {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: flex-start;
-  gap: 6px;
-  min-height: 0;
-  min-width: 0;
-  text-align: left;
-}
-
-.result-card[aria-label="Restaurant results"] .result-action-button {
-  width: 100%;
-  min-height: 33px;
-  margin-top: 2px;
-}
-
-/* Tablet: two wider columns */
-@media (max-width: 1000px) {
-  .result-card[aria-label="Restaurant results"] .result-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* Mobile: one full-width card */
-@media (max-width: 560px) {
-  .result-card[aria-label="Restaurant results"] .result-list {
-    grid-template-columns: 1fr;
-  }
-}
-/* TWIGGY GENIE — WIDE HORIZONTAL RESTAURANT CARDS */
-
-.result-card[aria-label="Restaurant results"] {
-  width: 100%;
-  max-width: none;
-  box-sizing: border-box;
-}
-
-.result-card[aria-label="Restaurant results"] .result-list {
-  display: grid;
-  width: 100%;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: min-content;
-  align-items: stretch;
-  gap: 12px;
-}
-
-/* Wide, short restaurant cards */
-.result-card[aria-label="Restaurant results"] .result-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  justify-content: initial;
-  gap: 12px;
-
-  width: 100%;
-  height: auto;
-  min-height: 130px;
-  max-height: none;
-  min-width: 0;
-  padding: 12px 14px;
-  margin: 0;
-  box-sizing: border-box;
-
-  background: #EBE9DE;
-  border: 1px solid rgba(32, 75, 57, 0.18);
-  border-radius: 12px;
-
-  transition: transform 0.2s ease, border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.result-card[aria-label="Restaurant results"] .result-row:hover {
-  transform: translateY(-2px);
-  border-color: #778F55;
-  box-shadow: 0 4px 12px rgba(23, 59, 45, 0.09);
-}
-
-/* Restaurant name and cuisine */
-.result-card[aria-label="Restaurant results"] .result-row > div:first-child {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
-  min-width: 0;
-}
-
-.result-card[aria-label="Restaurant results"] .result-row > div:first-child > strong {
-  color: #173B2D;
-  font-size: 14px;
-  line-height: 1.35;
-}
-
-.result-card[aria-label="Restaurant results"] .result-row > div:first-child > span {
-  color: #52665A;
-  font-size: 11px;
-  line-height: 1.4;
-}
-
-.result-card[aria-label="Restaurant results"] .result-row > div:first-child > small {
-  color: #778078;
-  font-size: 10px;
-  line-height: 1.3;
-}
-
-/* Rating, ETA, price and View Menu */
-.result-card[aria-label="Restaurant results"] .result-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 5px;
-  min-width: 85px;
-  text-align: right;
-}
-
-.result-card[aria-label="Restaurant results"] .result-meta > span {
-  color: #65736A;
-  font-size: 10px;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-.result-card[aria-label="Restaurant results"] .result-meta > span:first-child {
-  color: #204B39;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.result-card[aria-label="Restaurant results"] .result-action-button {
-  width: auto;
-  min-height: 30px;
-  padding: 6px 10px;
-  font-size: 10px;
-  white-space: nowrap;
-}
-
-/* Tablet */
-@media (max-width: 1000px) {
-  .result-card[aria-label="Restaurant results"] .result-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* Mobile */
-@media (max-width: 560px) {
-  .result-card[aria-label="Restaurant results"] .result-list {
-    grid-template-columns: 1fr;
-  }
-
-  .result-card[aria-label="Restaurant results"] .result-row {
-    min-height: 115px;
-  }
-}
-/* TWIGGY GENIE — DARK RESTAURANT CARDS */
-
-.result-card[aria-label="Restaurant results"] .result-row {
-  background: #171717;
-  border: 1px solid #333333;
-  color: #ffffff;
-  transition: transform 0.2s ease, border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.result-card[aria-label="Restaurant results"] .result-row:hover {
-  background: #1c1c1c;
-  border-color: rgba(163, 230, 53, 0.5);
-  transform: translateY(-2px);
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.2);
-}
-
-.result-card[aria-label="Restaurant results"] .result-row > div:first-child > strong {
-  color: #ffffff;
-}
-
-.result-card[aria-label="Restaurant results"] .result-row > div:first-child > span,
-.result-card[aria-label="Restaurant results"] .result-row > div:first-child > small {
-  color: #a3a3a3;
-}
-
-.result-card[aria-label="Restaurant results"] .result-meta > span {
-  color: #a3a3a3;
-}
-
-.result-card[aria-label="Restaurant results"] .result-meta > span:first-child {
-  color: #a3e635;
-}
-
-.result-card[aria-label="Restaurant results"] .result-action-button {
-  background: #204b39;
-  border-color: #204b39;
-  color: #ffffff;
-}
-
-.result-card[aria-label="Restaurant results"] .result-action-button:hover:not(:disabled) {
-  background: #173b2d;
-  border-color: #173b2d;
-}
-/* TWIGGY GENIE — DARK, COMPACT MENU GRID */
-
-/* Three-column dish layout */
-.result-card[aria-label="Menu results"] .result-list {
-  display: grid;
-  width: 100%;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: min-content;
-  align-items: stretch;
-  gap: 12px;
-}
-
-/* Individual dish cards */
-.result-card[aria-label="Menu results"] .result-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-
-  width: 100%;
-  min-width: 0;
-  min-height: 125px;
-  height: auto;
-  padding: 12px;
-  margin: 0;
-  box-sizing: border-box;
-
-  background: #171717;
-  border: 1px solid #333333;
-  border-radius: 12px;
-  color: #ffffff;
-
-  transition: transform 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.result-card[aria-label="Menu results"] .result-row:hover {
-  background: #1c1c1c;
-  border-color: rgba(163, 230, 53, 0.5);
-  transform: translateY(-2px);
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.2);
-}
-
-/* Dish name and details */
-.result-card[aria-label="Menu results"] .result-row > div:first-child {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
-  min-width: 0;
-}
-
-.result-card[aria-label="Menu results"] .result-row > div:first-child > strong {
-  color: #ffffff;
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.result-card[aria-label="Menu results"] .result-row > div:first-child > span {
-  color: #a3a3a3;
-  font-size: 11px;
-  line-height: 1.4;
-}
-
-.result-card[aria-label="Menu results"] .result-row > div:first-child > small {
-  color: #a3a3a3;
-  font-size: 10px;
-  line-height: 1.35;
-}
-
-/* Price, preparation time, ETA and button */
-.result-card[aria-label="Menu results"] .result-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 5px;
-  min-width: 95px;
-  text-align: right;
-}
-
-.result-card[aria-label="Menu results"] .result-meta > span {
-  color: #a3a3a3;
-  font-size: 10px;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-.result-card[aria-label="Menu results"] .result-meta > span:first-child {
-  color: #a3e635;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.result-card[aria-label="Menu results"] .result-action-button {
-  width: auto;
-  min-height: 31px;
-  padding: 6px 9px;
-  font-size: 10px;
-  white-space: nowrap;
-}
-
-/* Tablet */
-@media (max-width: 1000px) {
-  .result-card[aria-label="Menu results"] .result-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* Mobile */
-@media (max-width: 560px) {
-  .result-card[aria-label="Menu results"] .result-list {
-    grid-template-columns: 1fr;
-  }
-
-  .result-card[aria-label="Menu results"] .result-row {
-    min-height: 115px;
-  }
-}/* TWIGGY GENIE — MEDIUM RECTANGLE MENU CARDS */
-
-.result-card[aria-label="Menu results"] .result-row {
-  min-height: 150px;
-  padding: 16px;
-  gap: 14px;
-  align-items: center;
-  border-radius: 13px;
-}
-
-.result-card[aria-label="Menu results"] .result-row > div:first-child {
-  gap: 7px;
-}
-
-.result-card[aria-label="Menu results"] .result-row > div:first-child > strong {
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.result-card[aria-label="Menu results"] .result-row > div:first-child > span {
-  font-size: 11.5px;
-  line-height: 1.5;
-}
-
-.result-card[aria-label="Menu results"] .result-row > div:first-child > small {
-  font-size: 10.5px;
-  line-height: 1.45;
-}
-
-.result-card[aria-label="Menu results"] .result-meta {
-  gap: 7px;
-  min-width: 100px;
-}
-
-.result-card[aria-label="Menu results"] .result-meta > span {
-  font-size: 11px;
-  line-height: 1.4;
-}
-
-.result-card[aria-label="Menu results"] .result-meta > span:first-child {
-  font-size: 15px;
-}
-
-.result-card[aria-label="Menu results"] .result-action-button {
-  min-height: 34px;
-  padding: 7px 11px;
-  font-size: 11px;
-}
-
-@media (max-width: 560px) {
-  .result-card[aria-label="Menu results"] .result-row {
-    min-height: 135px;
-    padding: 14px;
-  }
-}
-
-/* TWIGGY GENIE — MENU MARKETPLACE */
-
-.menu-marketplace {
-  width: min(1200px, 100%);
-  margin: 0 auto;
-  padding: 38px 32px 60px;
-  color: #f5f5f4;
-}
-
-.menu-marketplace-header h1 {
-  margin: 10px 0;
-  font-size: clamp(34px, 5vw, 48px);
-  letter-spacing: -2px;
-}
-
-.menu-marketplace-header h1 span {
-  color: #a3e635;
-}
-
-.menu-marketplace-header p {
-  color: #a1a1aa;
-  margin: 0;
-}
-
-.menu-eyebrow {
-  color: #a3e635;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 2px;
-}
-
-.menu-search-form {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 30px 0 22px;
-  padding: 9px 12px 9px 18px;
-  background: #171717;
-  border: 1px solid #333;
-  border-radius: 14px;
-}
-
-.menu-search-form > span {
-  color: #a3e635;
-  font-size: 25px;
-}
-
-.menu-search-form input {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: 0;
-  outline: 0;
-  color: white;
-  font-size: 14px;
-}
-
-.menu-search-form button,
-.menu-card-footer button {
-  border: 0;
-  border-radius: 9px;
-  padding: 11px 17px;
-  background: #a3e635;
-  color: #17200e;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.menu-search-form button:disabled,
-.menu-card-footer button:disabled {
-  opacity: .45;
-  cursor: not-allowed;
-}
-
-.menu-filter-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 34px;
-}
-
-.menu-category-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.menu-category-filters button {
-  padding: 9px 15px;
-  border: 1px solid #333;
-  border-radius: 30px;
-  background: #171717;
-  color: #d4d4d8;
-  cursor: pointer;
-}
-
-.menu-category-filters button.active {
-  background: #a3e635;
-  border-color: #a3e635;
-  color: #17200e;
-  font-weight: 800;
-}
-
-.menu-sort-control {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: #a1a1aa;
-  font-size: 12px;
-}
-
-.menu-sort-control select {
-  padding: 9px 12px;
-  border: 1px solid #333;
-  border-radius: 9px;
-  background: #171717;
-  color: white;
-}
-
-.menu-section-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.menu-section-heading h2 {
-  margin: 6px 0 0;
-  font-size: 25px;
-}
-
-.menu-result-count {
-  color: #a1a1aa;
-  font-size: 12px;
-}
-
-.menu-restaurant-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.menu-restaurant-card,
-.menu-dish-card {
-  min-width: 0;
-  padding: 20px;
-  border: 1px solid #333;
-  border-radius: 15px;
-  background: #171717;
-  transition: border-color .2s, transform .2s;
-}
-
-.menu-restaurant-card:hover,
-.menu-dish-card:hover {
-  border-color: #a3e635;
-  transform: translateY(-3px);
-}
-
-.menu-card-topline,
-.menu-restaurant-stats,
-.menu-card-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.menu-card-topline {
-  color: #a1a1aa;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: .7px;
-}
-
-.restaurant-open {
-  color: #a3e635;
-}
-
-.restaurant-closed {
-  color: #f87171;
-}
-
-.menu-restaurant-card h3 {
-  margin: 20px 0 8px;
-  font-size: 19px;
-}
-
-.menu-restaurant-description {
-  min-height: 38px;
-  color: #a1a1aa;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.menu-restaurant-stats {
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  margin: 20px 0;
-  color: #d4d4d8;
-  font-size: 11px;
-}
-
-.menu-card-footer {
-  padding-top: 14px;
-  border-top: 1px solid #333;
-  color: #a1a1aa;
-  font-size: 11px;
-}
-
-.menu-card-footer button {
-  padding: 9px 12px;
-  font-size: 11px;
-}
-
-.menu-empty-state {
-  padding: 50px 20px;
-  border: 1px dashed #444;
-  border-radius: 15px;
-  text-align: center;
-  color: #a1a1aa;
-}
-
-.menu-empty-state > span {
-  color: #a3e635;
-  font-size: 28px;
-}
-
-.menu-empty-state h3 {
-  color: white;
-}
-
-.menu-selected-dishes {
-  margin-top: 32px;
-}
-
-.menu-section-heading > button {
-  border: 1px solid #444;
-  border-radius: 9px;
-  padding: 9px 13px;
-  background: #171717;
-  color: white;
-  cursor: pointer;
-}
-
-.menu-dish-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.menu-dish-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
-.menu-dish-type {
-  color: #a3e635;
-  font-size: 10px;
-  font-weight: 800;
-}
-
-.menu-dish-card h3 {
-  margin: 8px 0;
-}
-
-.menu-dish-card p {
-  color: #a1a1aa;
-  font-size: 11px;
-}
-
-.menu-dish-card strong {
-  font-size: 17px;
-}
-
-.menu-dish-card button {
-  flex-shrink: 0;
-  border: 1px solid #a3e635;
-  border-radius: 9px;
-  padding: 9px 12px;
-  background: transparent;
-  color: #a3e635;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-@media (max-width: 900px) {
-  .menu-restaurant-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .menu-marketplace {
-    padding: 25px 16px 45px;
-  }
-
-  .menu-filter-toolbar {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .menu-restaurant-grid,
-  .menu-dish-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .menu-search-form button {
-    padding: 10px;
-  }
-
-  .menu-section-heading {
-    align-items: flex-start;
-  }
-}
-
-/* ==========================================
-   TWIGGY GENIE — MENU PAGE
-========================================== */
-
-.menu-marketplace {
-  width: 100%;
-  min-height: 100%;
-  padding: 36px 42px 64px;
-  color: #f5f5f4;
-  background: #090b09;
-}
-
-/* HEADER */
-
-.menu-marketplace-header {
-  margin-bottom: 30px;
-}
-
-.menu-eyebrow {
-  display: inline-block;
-  color: #a3e635;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-}
-
-.menu-marketplace-header h1 {
-  margin: 12px 0 8px;
-  font-size: clamp(32px, 4vw, 48px);
-  font-weight: 800;
-  letter-spacing: -2px;
-}
-
-.menu-marketplace-header h1 span {
-  color: #a3e635;
-}
-
-.menu-marketplace-header p {
-  margin: 0;
-  color: #92978f;
-  font-size: 15px;
-}
-
-/* SEARCH BAR */
-
-.menu-search-form {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 58px;
-  margin-bottom: 25px;
-  padding: 8px 10px 8px 18px;
-  border: 1px solid #30362e;
-  border-radius: 13px;
-  background: #151914;
-  transition: border-color 0.2s ease;
-}
-
-.menu-search-form:focus-within {
-  border-color: #a3e635;
-}
-
-.menu-search-form > span {
-  color: #a3e635;
-  font-size: 25px;
-}
-
-.menu-search-form input {
-  flex: 1;
-  min-width: 0;
-  height: 40px;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: #f5f5f4;
-  font-size: 14px;
-}
-
-.menu-search-form input::placeholder {
-  color: #777e74;
-}
-
-.menu-search-shortcut {
-  flex-shrink: 0;
-  padding: 5px 9px;
-  border: 1px solid #444b40;
-  border-radius: 6px;
-  background: #20251e;
-  color: #a1a1aa;
-  font-size: 11px;
-}
-
-.menu-search-form button {
-  min-height: 40px;
-  padding: 0 22px;
-  border: none;
-  border-radius: 9px;
-  background: #a3e635;
-  color: #10150b;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.menu-search-form button:hover {
-  background: #bef264;
-}
-
-.menu-search-form button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* FILTERS */
-
-.menu-filter-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  margin-bottom: 38px;
-}
-
-.menu-category-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-}
-
-.menu-category-filters button {
-  padding: 9px 16px;
-  border: 1px solid #30362e;
-  border-radius: 30px;
-  background: #151914;
-  color: #b7bdb3;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.menu-category-filters button:hover {
-  border-color: #a3e635;
-  color: #a3e635;
-}
-
-.menu-category-filters button.active {
-  border-color: #a3e635;
-  background: #a3e635;
-  color: #10150b;
-}
-
-.menu-sort-control {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex-shrink: 0;
-}
-
-.menu-sort-control span {
-  color: #92978f;
-  font-size: 12px;
-}
-
-.menu-sort-control select {
-  padding: 9px 12px;
-  border: 1px solid #30362e;
-  border-radius: 8px;
-  outline: none;
-  background: #151914;
-  color: #f5f5f4;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-/* SECTION HEADINGS */
-
-.menu-section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 22px;
-}
-
-.menu-section-heading h2 {
-  margin: 7px 0 0;
-  color: #f5f5f4;
-  font-size: 25px;
-  font-weight: 750;
-  letter-spacing: -0.7px;
-}
-
-.menu-result-count {
-  color: #92978f;
-  font-size: 12px;
-}
-
-/* RESTAURANT GRID */
-
-.menu-restaurant-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 17px;
-}
-
-/* RESTAURANT CARDS */
-
-.menu-restaurant-card {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 215px;
-  padding: 21px;
-  border: 1px solid #30362e;
-  border-radius: 15px;
-  background: #151914;
-  transition: all 0.2s ease;
-}
-
-.menu-restaurant-card:hover {
-  transform: translateY(-3px);
-  border-color: #718d42;
-  background: #191f17;
-}
-
-.menu-card-topline {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 17px;
-}
-
-.menu-card-topline > span:first-child {
-  color: #a3e635;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-}
-
-.restaurant-open,
-.restaurant-closed {
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.restaurant-open {
-  color: #a3e635;
-}
-
-.restaurant-closed {
-  color: #f87171;
-}
-
-.menu-restaurant-card h3 {
-  margin: 0 0 9px;
-  color: #f5f5f4;
-  font-size: 19px;
-  font-weight: 750;
-}
-
-.menu-restaurant-description {
-  min-height: 38px;
-  margin: 0 0 17px;
-  color: #92978f;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.menu-restaurant-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 18px;
-  color: #c2c8bd;
-  font-size: 11px;
-}
-
-.menu-restaurant-stats span:first-child {
-  color: #facc15;
-}
-
-.menu-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: auto;
-  padding-top: 14px;
-  border-top: 1px solid #30362e;
-}
-
-.menu-card-footer > span {
-  color: #92978f;
-  font-size: 11px;
-}
-
-.menu-card-footer button {
-  padding: 8px 13px;
-  border: 1px solid #a3e635;
-  border-radius: 8px;
-  background: transparent;
-  color: #a3e635;
-  font-size: 11px;
-  font-weight: 750;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.menu-card-footer button:hover:not(:disabled) {
-  background: #a3e635;
-  color: #10150b;
-}
-
-.menu-card-footer button:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-/* EMPTY STATE */
-
-.menu-browse-empty {
-  padding: 22px 0;
-  color: #92978f;
-}
-
-.menu-browse-empty h3 {
-  margin: 0 0 8px;
-  color: #f5f5f4;
-  font-size: 17px;
-}
-
-.menu-browse-empty p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.menu-empty-state {
-  padding: 25px 0;
-  color: #92978f;
-  font-size: 13px;
-}
-
-/* SKELETON LOADING */
-
-.menu-skeleton-card {
-  min-height: 215px;
-  padding: 21px;
-  border: 1px solid #30362e;
-  border-radius: 15px;
-  background: #151914;
-}
-
-.skeleton-line {
-  height: 11px;
-  margin-bottom: 17px;
-  border-radius: 6px;
-  background: #30362e;
-  animation: menuSkeletonPulse 1.3s ease-in-out infinite;
-}
-
-.skeleton-short {
-  width: 35%;
-}
-
-.skeleton-title {
-  width: 75%;
-  height: 19px;
-}
-
-.skeleton-description {
-  width: 90%;
-}
-
-.skeleton-footer {
-  width: 100%;
-  height: 30px;
-  margin-top: 25px;
-  border-top: 1px solid #30362e;
-}
-
-@keyframes menuSkeletonPulse {
-  0%, 100% {
-    opacity: 0.4;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-/* BROWSE BY CUISINE */
-
-.menu-cuisine-section {
-  margin-top: 48px;
-}
-
-.menu-cuisine-section h2 {
-  margin: 8px 0 20px;
-  color: #f5f5f4;
-  font-size: 25px;
-  font-weight: 750;
-}
-
-.menu-cuisine-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.menu-cuisine-grid button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 55px;
-  padding: 15px 17px;
-  border: 1px solid #30362e;
-  border-radius: 12px;
-  background: #151914;
-  color: #e5e7eb;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.menu-cuisine-grid button span {
-  color: #a3e635;
-}
-
-.menu-cuisine-grid button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  border-color: #a3e635;
-  color: #a3e635;
-}
-
-.menu-cuisine-grid button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* SELECTED MENU / DISHES */
-
-.menu-selected-dishes {
-  margin-top: 10px;
-}
-
-.menu-selected-dishes .menu-section-heading > button {
-  padding: 9px 14px;
-  border: 1px solid #30362e;
-  border-radius: 8px;
-  background: #151914;
-  color: #a3e635;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.menu-dish-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 15px;
-}
-
-.menu-dish-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  min-width: 0;
-  padding: 19px;
-  border: 1px solid #30362e;
-  border-radius: 13px;
-  background: #151914;
-  transition: border-color 0.2s ease;
-}
-
-.menu-dish-card:hover {
-  border-color: #718d42;
-}
-
-.menu-dish-type {
-  color: #a3e635;
-  font-size: 10px;
-  font-weight: 800;
-}
-
-.menu-dish-card h3 {
-  margin: 9px 0;
-  color: #f5f5f4;
-  font-size: 15px;
-}
-
-.menu-dish-card p {
-  margin: 0 0 10px;
-  color: #92978f;
-  font-size: 11px;
-}
-
-.menu-dish-card strong {
-  color: #f5f5f4;
-  font-size: 15px;
-}
-
-.menu-dish-card > button {
-  flex-shrink: 0;
-  padding: 9px 13px;
-  border: 1px solid #a3e635;
-  border-radius: 8px;
-  background: #a3e635;
-  color: #10150b;
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.menu-dish-card > button:hover {
-  background: #bef264;
-}
-
-/* RESPONSIVE TABLET */
-
-@media (max-width: 1050px) {
-  .menu-marketplace {
-    padding: 30px 25px 50px;
-  }
-
-  .menu-restaurant-grid,
-  .menu-dish-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* RESPONSIVE MOBILE */
-
-@media (max-width: 650px) {
-  .menu-marketplace {
-    padding: 23px 16px 40px;
-  }
-
-  .menu-marketplace-header h1 {
-    font-size: 34px;
-  }
-
-  .menu-search-form {
-    gap: 8px;
-    padding-left: 12px;
-  }
-
-  .menu-search-form input {
-    font-size: 12px;
-  }
-
-  .menu-search-shortcut {
-    display: none;
-  }
-
-  .menu-search-form button {
-    padding: 0 13px;
-    font-size: 11px;
-  }
-
-  .menu-filter-toolbar {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .menu-category-filters {
-    gap: 7px;
-  }
-
-  .menu-category-filters button {
-    padding: 8px 12px;
-    font-size: 11px;
-  }
-
-  .menu-restaurant-grid,
-  .menu-dish-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .menu-cuisine-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .menu-section-heading h2,
-  .menu-cuisine-section h2 {
-    font-size: 21px;
-  }
-
-  .menu-dish-card {
-    padding: 15px;
-  }
-}
-
-
 /* Order preview and confirmation card readability fix */
 .result-card {
   background: #F4F2E9;
@@ -12753,4 +11049,1453 @@ body {
   .home-hero-chat-layout .home-hero-tagline {
     left: 20px !important;
   }
+}
+
+
+/* FIX: CONSISTENT MENU DISH CARDS */
+.menu-dish-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+
+.menu-dish-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 16px;
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #30362e;
+  border-radius: 13px;
+  background: #151914;
+}
+
+.menu-dish-card-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.menu-dish-card-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  margin: 10px 0 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.menu-dish-card-heading h3 {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  color: #f5f5f4;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+  word-break: normal;
+  white-space: normal;
+  hyphens: none;
+}
+
+.menu-dish-card-heading strong {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(163, 230, 53, 0.14);
+  color: #a3e635;
+  font-size: 14px;
+}
+
+.menu-dish-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 12px;
+  margin-bottom: 12px;
+  color: #a1a1aa;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.menu-dish-prep {
+  width: fit-content;
+  margin: 0 0 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #262b24;
+  color: #d4d4d4;
+  font-size: 11px;
+}
+
+.menu-dish-delivery {
+  margin: 0;
+  color: #92978f;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.menu-dish-card > button {
+  flex: 0 0 auto;
+  width: 100%;
+  margin-top: auto;
+  padding: 11px 12px;
+  border: 1px solid #a3e635;
+  border-radius: 9px;
+  background: #a3e635;
+  color: #10150b;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.menu-dish-card > button:hover {
+  background: #bef264;
+}
+
+@media (max-width: 1050px) {
+  .menu-dish-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .menu-dish-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* FINAL FIX: WIDER DISH CARDS */
+.menu-dish-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(min(100%, 280px), 1fr));
+  align-items: stretch;
+  gap: 20px;
+}
+
+.menu-dish-card {
+  min-width: min(100%, 280px);
+  width: 100%;
+}
+
+.menu-dish-card-heading h3 {
+  font-size: 16px;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+
+@media (min-width: 768px) {
+  .menu-dish-grid {
+    grid-template-columns: repeat(2, minmax(min(100%, 280px), 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .menu-dish-grid {
+    grid-template-columns: repeat(3, minmax(min(100%, 280px), 1fr));
+  }
+}
+
+/* MENU CARD FINAL LAYOUT */
+.menu-dish-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 20px;
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+.menu-dish-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  min-height: 280px;
+  padding: 18px;
+  gap: 12px;
+}
+
+.menu-dish-card-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  width: 100%;
+}
+
+.menu-dish-card-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  margin: 10px 0 14px;
+}
+
+.menu-dish-card-heading h3 {
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 700;
+  word-break: normal;
+  overflow-wrap: normal;
+  white-space: normal;
+  hyphens: none;
+}
+
+.menu-dish-card-heading strong {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(163, 230, 53, 0.14);
+  color: #a3e635;
+}
+
+.menu-dish-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 12px;
+  line-height: 1.6;
+}
+
+.menu-dish-meta span {
+  display: inline-block;
+}
+
+.menu-dish-prep {
+  width: fit-content;
+  margin: 0 0 8px;
+  padding: 6px 10px;
+}
+
+.menu-dish-delivery {
+  margin: 0 0 12px;
+  line-height: 1.6;
+}
+
+.menu-dish-card > button {
+  width: 100%;
+  flex-shrink: 0;
+  margin-top: auto;
+}
+
+@media (min-width: 768px) {
+  .menu-dish-grid {
+    grid-template-columns: repeat(2, minmax(280px, 1fr));
+  }
+}
+
+@media (min-width: 1440px) {
+  .menu-dish-grid {
+    grid-template-columns: repeat(3, minmax(280px, 1fr));
+  }
+}
+/* Fix dish title wrapping, price alignment, and meta spacing on Menu cards */
+.result-card[aria-label="Menu results"] .result-list {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.result-card[aria-label="Menu results"] .result-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 280px;
+  height: 100%;
+  padding: 16px;
+}
+
+/* Dish title + price row */
+.result-card[aria-label="Menu results"] .result-row > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.result-card[aria-label="Menu results"] .result-row > div:first-child > strong {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  line-height: 1.35;
+}
+
+/* Keep price / meta badges from wrapping awkwardly */
+.result-card[aria-label="Menu results"] .result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
+  text-align: left;
+}
+
+.result-card[aria-label="Menu results"] .result-meta > span:first-child {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Push primary action button to the bottom of equal-height cards */
+.result-card[aria-label="Menu results"] .result-action-button {
+  margin-top: auto;
+  width: 100%;
+}
+.result-card[aria-label="Menu results"] .result-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.result-card[aria-label="Menu results"] .result-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  box-sizing: border-box;
+}
+
+.result-card[aria-label="Menu results"] .result-row > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.result-card[aria-label="Menu results"] .result-row > div:first-child > strong {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  line-height: 1.3;
+}
+
+.result-card[aria-label="Menu results"] .result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.result-card[aria-label="Menu results"] .result-meta > span:first-child {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.result-card[aria-label="Menu results"] .result-action-button {
+  margin-top: auto;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .result-card[aria-label="Menu results"] .result-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .result-card[aria-label="Menu results"] .result-list {
+    grid-template-columns: 1fr;
+  }
+}
+/* Widen the menu container so 3 cards have room horizontally */
+.result-card[aria-label="Menu results"] {
+  width: 100% !important;
+  max-width: min(1160px, 100%) !important;
+}
+
+/* 3 compact cards per row */
+.result-card[aria-label="Menu results"] .result-list {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  align-items: start !important;
+}
+
+/* Shrink vertical height and remove forced stretching */
+.result-card[aria-label="Menu results"] .result-row {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 12px 14px !important;
+  box-sizing: border-box !important;
+}
+
+/* Top text block */
+.result-card[aria-label="Menu results"] .result-row > div:first-child {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+}
+
+.result-card[aria-label="Menu results"] .result-row > div:first-child > strong {
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  hyphens: none !important;
+  line-height: 1.25 !important;
+}
+
+/* Lay price, prep time, and delivery pills horizontally instead of stacking */
+.result-card[aria-label="Menu results"] .result-meta {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+}
+
+.result-card[aria-label="Menu results"] .result-meta > span {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  padding: 3px 8px !important;
+  font-size: 0.78rem !important;
+}
+
+/* Keep button snug directly below the meta pills */
+.result-card[aria-label="Menu results"] .result-action-button {
+  margin-top: 2px !important;
+  width: 100% !important;
+  padding: 8px 12px !important;
+}
+
+@media (max-width: 900px) {
+  .result-card[aria-label="Menu results"] .result-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .result-card[aria-label="Menu results"] .result-list {
+    grid-template-columns: 1fr !important;
+  }
+}
+/* Widen container so 3 compact cards fit comfortably */
+.message-list .result-card[aria-label="Menu results"],
+.result-card[aria-label="Menu results"] {
+  width: 100% !important;
+  max-width: min(1160px, 100%) !important;
+}
+
+/* 3 columns, shrink-wrap row height to content */
+.message-list .result-card[aria-label="Menu results"] .result-list,
+.result-card[aria-label="Menu results"] .result-list {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-auto-rows: max-content !important;
+  gap: 10px !important;
+  align-items: start !important;
+}
+
+/* Force compact card height */
+.message-list .result-card[aria-label="Menu results"] .result-row,
+.result-card[aria-label="Menu results"] .result-row {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 10px 12px !important;
+  margin: 0 !important;
+}
+
+/* Kill any flex: 1 / height: 100% / margin: auto on inner wrappers */
+.message-list .result-card[aria-label="Menu results"] .result-row > *,
+.result-card[aria-label="Menu results"] .result-row > * {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+}
+
+/* Compact title + description block */
+.message-list .result-card[aria-label="Menu results"] .result-row > div:first-child,
+.result-card[aria-label="Menu results"] .result-row > div:first-child {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
+.result-card[aria-label="Menu results"] .result-row > div:first-child > strong {
+  font-size: 0.92rem !important;
+  line-height: 1.2 !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+
+.result-card[aria-label="Menu results"] .result-row small,
+.result-card[aria-label="Menu results"] .result-row p {
+  font-size: 0.76rem !important;
+  line-height: 1.25 !important;
+  margin: 0 !important;
+}
+
+/* Keep price, prep, and delivery pills on one tight horizontal row */
+.message-list .result-card[aria-label="Menu results"] .result-meta,
+.result-card[aria-label="Menu results"] .result-meta {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 4px !important;
+  padding: 0 !important;
+}
+
+.result-card[aria-label="Menu results"] .result-meta > span {
+  padding: 2px 6px !important;
+  font-size: 0.72rem !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+
+/* Tight button right below the pills */
+.message-list .result-card[aria-label="Menu results"] .result-action-button,
+.result-card[aria-label="Menu results"] .result-action-button {
+  width: 100% !important;
+  padding: 6px 10px !important;
+  font-size: 0.8rem !important;
+  min-height: 0 !important;
+  height: auto !important;
+  margin-top: 2px !important;
+}
+.message-list .result-card[aria-label="Menu results"] .result-row,
+.result-card[aria-label="Menu results"] .result-row {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+  height: auto !important;
+  min-height: 220px !important;
+  padding: 16px 14px !important;
+  margin: 0 !important;
+}
+
+.message-list .result-card[aria-label="Menu results"] .result-action-button,
+.result-card[aria-label="Menu results"] .result-action-button {
+  margin-top: auto !important;
+  width: 100% !important;
+  padding: 8px 12px !important;
+}
+.message-list .result-card[aria-label="Menu results"] .result-meta {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-bottom: 12px !important;
+}
+
+.message-list .result-card[aria-label="Menu results"] .result-meta > span {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  background: #262626 !important;
+  border: 1px solid #404040 !important;
+  color: #d4d4d4 !important;
+  border-radius: 8px !important;
+  padding: 5px 10px !important;
+  font-size: 0.75rem !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  transition: border-color 150ms ease !important;
+}
+
+.message-list .result-card[aria-label="Menu results"] .result-meta > span:hover {
+  border-color: rgb(163 230 53 / 0.5) !important;
+}
+/* Center the "ASK TWIGGY GENIE" bar and its inner input + mic + send row */
+.home-hero-chat-layout .home-hero-content.home-chat-content {
+  left: 50% !important;
+  right: auto !important;
+  transform: translate(-50%, -39%) !important;
+  width: min(92vw, 760px) !important;
+  align-items: center !important;
+}
+
+.home-hero-chat-layout .home-hero-chatbox {
+  width: 100% !important;
+  max-width: 720px !important;
+  margin: 0 auto !important;
+}
+
+.home-hero-chat-layout .home-hero-chat-form,
+.home-hero-chat-layout .home-hero-chat-form.flex {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+.home-hero-chat-layout .home-hero-chat-form input {
+  flex: 1 1 auto !important;
+  max-width: 42rem !important; /* ~max-w-2xl */
+  min-width: 0 !important;
+  width: auto !important;
+}
+
+.home-hero-chat-layout .home-hero-chat-form .home-mic-button,
+.home-hero-chat-layout .home-hero-chat-form button[type="submit"] {
+  flex: 0 0 44px !important;
+}
+
+@media (max-width: 700px) {
+  .home-hero-chat-layout .home-hero-content.home-chat-content {
+    left: 50% !important;
+    right: auto !important;
+    width: calc(100% - 40px) !important;
+    transform: translate(-50%, -45%) !important;
+  }
+}
+/* Make the input + mic + send sit as one tight, centered row */
+.home-hero-chat-form,
+.home-hero-chat-form.flex,
+[class*="genie"] form,
+[class*="chat"] form {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+/* Stop the input from eating all width and pushing buttons to the edge */
+.home-hero-chat-form input,
+.home-hero-chat-form textarea,
+[class*="genie"] input,
+[class*="genie"] textarea {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+
+/* Keep mic and arrow buttons identical size and non-shrinking */
+.home-hero-chat-form button,
+[class*="genie"] button[type="button"],
+[class*="genie"] button[type="submit"] {
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  height: 44px !important;
+  margin: 0 !important;
+}
+/* Force-center and tighten the input + mic + submit row */
+:is(.home-hero-chat-form, [class*="genie"] form, [class*="chat"] form) {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+}
+
+:is(.home-hero-chat-form, [class*="genie"] form, [class*="chat"] form) > :first-child,
+:is(.home-hero-chat-form, [class*="genie"] form, [class*="chat"] form) :is(input, textarea) {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
+:is(.home-hero-chat-form, [class*="genie"] form, [class*="chat"] form) > button {
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  height: 44px !important;
+}
+
+/* AI CHAT — COMPACT VIEW CART GRID */
+.result-card[aria-label="Cart contents"] .result-list {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+}
+
+.result-card[aria-label="Cart contents"] .result-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 125px;
+  padding: 12px;
+  gap: 10px;
+  border: 1px solid var(--tg-border);
+  border-radius: 12px;
+  background: var(--tg-surface-raised);
+  box-sizing: border-box;
+}
+
+.result-card[aria-label="Cart contents"] .result-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.result-card[aria-label="Cart contents"] .result-row strong {
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-height: 1.4;
+}
+
+.result-card[aria-label="Cart contents"] .result-row span {
+  font-size: 11px;
+  overflow-wrap: break-word;
+}
+
+.result-card[aria-label="Cart contents"] .result-meta {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 8px;
+}
+
+@media (max-width: 900px) {
+  .result-card[aria-label="Cart contents"] .result-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .result-card[aria-label="Cart contents"] .result-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* CHAT CART — REDUCED CARD HEIGHT */
+.result-card[aria-label="Cart contents"] .result-row {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 8px 10px !important;
+  gap: 5px !important;
+  justify-content: flex-start !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-row > div {
+  gap: 3px !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-row strong {
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-row span {
+  font-size: 10px !important;
+  line-height: 1.3 !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-meta {
+  gap: 3px 7px !important;
+  margin-top: 3px;
+}
+
+.result-card[aria-label="Cart contents"] .result-list {
+  gap: 8px !important;
+}
+
+/* ULTRA-COMPACT CHAT CART */
+.result-card[aria-label="Cart contents"] .result-row {
+  min-height: 0 !important;
+  padding: 5px 8px !important;
+  gap: 3px !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-row > div {
+  gap: 2px !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-row strong {
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-row span {
+  font-size: 9px !important;
+  line-height: 1.2 !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-meta {
+  gap: 2px 5px !important;
+  margin-top: 2px !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-list {
+  gap: 6px !important;
+}
+
+/* FINAL FIX � COMPACT CHAT CART ITEMS */
+.result-card[aria-label="Cart contents"] .result-row {
+  min-height: unset !important;
+  height: fit-content !important;
+  padding: 7px 9px !important;
+  gap: 4px !important;
+  justify-content: flex-start !important;
+  align-self: start !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-row > div {
+  gap: 2px !important;
+  flex: 0 0 auto !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-row strong {
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-row span {
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+
+.result-card[aria-label="Cart contents"] .result-meta {
+  margin-top: 2px !important;
+  gap: 2px 6px !important;
+}
+
+
+/* CART ITEM � DETAILS ALIGNED BOTTOM RIGHT */
+.result-card[aria-label="Cart contents"] .result-meta {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  align-self: flex-end !important;
+  width: 100% !important;
+  text-align: right !important;
+  margin-top: 6px !important;
+  gap: 3px 8px !important;
+}
+
+
+
+/* ==========================================
+   TWIGGY GENIE — DARK RESTAURANT RESULTS
+   Three-column desktop layout
+========================================== */
+
+/* Main restaurant results container */
+.result-card[aria-label="Restaurant results"] {
+  width: 100%;
+  padding: 22px;
+  border: 1px solid rgba(145, 181, 138, 0.2);
+  border-radius: 20px;
+  background: #101f19 !important;
+  color: #f5f2e9 !important;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
+}
+
+/* Results heading */
+.result-card[aria-label="Restaurant results"] .result-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+  color: #f5f2e9 !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-heading span {
+  color: #f5f2e9 !important;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.result-card[aria-label="Restaurant results"] .result-heading strong {
+  color: #a5c49e !important;
+  font-size: 12px;
+}
+
+/* Three-column restaurant grid */
+.result-card[aria-label="Restaurant results"] .result-list {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+  width: 100%;
+}
+
+/* Individual restaurant card */
+.result-card[aria-label="Restaurant results"] .result-row {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 190px;
+  padding: 19px;
+  gap: 17px;
+  border: 1px solid rgba(165, 196, 158, 0.17) !important;
+  border-radius: 16px;
+  background: #1b3024 !important;
+  color: #f5f2e9 !important;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.13);
+  transition:
+    transform 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    background 220ms ease;
+}
+
+/* Restaurant card hover — stays dark */
+.result-card[aria-label="Restaurant results"] .result-row:hover {
+  background: #243d2d !important;
+  border-color: #91b58a !important;
+  color: #ffffff !important;
+  transform: translateY(-4px);
+  box-shadow: 0 13px 26px rgba(0, 0, 0, 0.25);
+}
+
+/* Restaurant name and description */
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child strong {
+  color: #f5f2e9 !important;
+  font-family: 'Manrope', sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child span {
+  color: #afc0b1 !important;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* Restaurant details */
+.result-card[aria-label="Restaurant results"] .result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  color: #d7e2d7 !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta > span {
+  padding: 6px 9px;
+  border: 1px solid rgba(165, 196, 158, 0.12);
+  border-radius: 7px;
+  background: rgba(9, 22, 15, 0.42) !important;
+  color: #c5d4c5 !important;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+/* View Menu button */
+.result-card[aria-label="Restaurant results"] .result-action-button {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 7px;
+  padding: 9px 13px;
+  border: 1px solid #8eae85 !important;
+  border-radius: 9px;
+  background: #a5c49e !important;
+  color: #14251b !important;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background 180ms ease,
+    transform 180ms ease;
+}
+
+.result-card[aria-label="Restaurant results"] .result-action-button:hover:not(:disabled) {
+  background: #c0d8b7 !important;
+  color: #14251b !important;
+  transform: translateY(-1px);
+}
+
+.result-card[aria-label="Restaurant results"] .result-action-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Empty results */
+.result-card[aria-label="Restaurant results"] .result-empty {
+  color: #c5d4c5 !important;
+}
+
+/* Tablet — two columns */
+@media (max-width: 900px) {
+  .result-card[aria-label="Restaurant results"] .result-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Mobile — one column */
+@media (max-width: 560px) {
+  .result-card[aria-label="Restaurant results"] {
+    padding: 15px;
+  }
+
+  .result-card[aria-label="Restaurant results"] .result-list {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .result-card[aria-label="Restaurant results"] .result-row {
+    min-height: auto;
+    padding: 16px;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .result-card[aria-label="Restaurant results"] .result-row,
+  .result-card[aria-label="Restaurant results"] .result-action-button {
+    transition: none;
+  }
+}
+
+/* Compact restaurant cards */
+.result-card[aria-label="Restaurant results"] .result-row {
+  min-height: 145px !important;
+  padding: 13px 15px !important;
+  gap: 10px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child {
+  gap: 5px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child strong {
+  font-size: 14px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta {
+  gap: 5px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta > span {
+  padding: 4px 7px !important;
+  font-size: 9px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-action-button {
+  min-height: 32px !important;
+  margin-top: 3px !important;
+  padding: 6px 10px !important;
+  font-size: 10px !important;
+}
+
+/* =====================================
+   RESTAURANT CARDS — COMPACT HEIGHT FIX
+===================================== */
+
+.result-card[aria-label="Restaurant results"] .result-list {
+  align-items: start !important;
+  grid-auto-rows: auto !important;
+  row-gap: 12px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row {
+  align-self: start !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 11px 13px !important;
+  gap: 8px !important;
+  border-radius: 13px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child {
+  gap: 3px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child strong {
+  font-size: 13px !important;
+  line-height: 1.3 !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child span {
+  font-size: 10px !important;
+  line-height: 1.3 !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta {
+  gap: 4px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta > span {
+  padding: 3px 6px !important;
+  font-size: 8px !important;
+  line-height: 1.2 !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-action-button {
+  min-height: 29px !important;
+  margin-top: 2px !important;
+  padding: 5px 9px !important;
+  font-size: 9px !important;
+}
+
+/* EXTRA-COMPACT RESTAURANT CARDS */
+
+.result-card[aria-label="Restaurant results"] .result-list {
+  align-items: start !important;
+  gap: 10px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row {
+  min-height: unset !important;
+  height: fit-content !important;
+  padding: 8px 10px !important;
+  gap: 6px !important;
+  justify-content: flex-start !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child {
+  gap: 2px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child strong {
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child span {
+  font-size: 9px !important;
+  line-height: 1.2 !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta {
+  gap: 3px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta > span {
+  padding: 2px 5px !important;
+  font-size: 8px !important;
+  line-height: 1.1 !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-action-button {
+  min-height: 25px !important;
+  margin-top: 2px !important;
+  padding: 4px 8px !important;
+  font-size: 9px !important;
+}
+
+/* RESTAURANT RESULTS � COMPACT CARD LAYOUT */
+.result-card[aria-label="Restaurant results"] .result-list {
+  align-items: start !important;
+  gap: 12px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 10px 12px !important;
+  gap: 7px !important;
+  justify-content: flex-start !important;
+  align-self: start !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child {
+  gap: 2px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child strong {
+  font-size: 13px !important;
+  line-height: 1.2 !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child span {
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta > span {
+  min-width: 0 !important;
+  padding: 3px 5px !important;
+  font-size: 8px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta .result-action-button {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  min-height: 26px !important;
+  margin: 0 !important;
+  padding: 4px 8px !important;
+  font-size: 9px !important;
+}
+
+
+/* FINAL FIX � REMOVE FORCED RESTAURANT INFO HEIGHT */
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  gap: 3px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: start !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row {
+  height: auto !important;
+  min-height: 0 !important;
+  align-self: start !important;
+}
+
+
+/* ULTRA-COMPACT RESTAURANT CARDS */
+.result-card[aria-label="Restaurant results"] .result-row {
+  padding: 7px 9px !important;
+  gap: 4px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child {
+  gap: 2px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child strong {
+  font-size: 12px !important;
+  line-height: 1.15 !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-row > div:first-child span {
+  font-size: 9px !important;
+  line-height: 1.15 !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 3px !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta > span {
+  padding: 2px 4px !important;
+  font-size: 8px !important;
+  line-height: 1.15 !important;
+}
+
+.result-card[aria-label="Restaurant results"] .result-meta .result-action-button {
+  min-height: 22px !important;
+  padding: 3px 6px !important;
+  font-size: 9px !important;
+}
+
+/* RESTAURANT CARDS — HIGH CONTRAST TEXT */
+.restaurant-results .restaurant-title-group strong {
+  color: #F5F2E9 !important;
+}
+
+.restaurant-results .restaurant-title-group span {
+  color: #C7D8C8 !important;
+  opacity: 1 !important;
+}
+
+.restaurant-results .restaurant-meta-top span,
+.restaurant-results .restaurant-meta-bottom span {
+  color: #E0E8E0 !important;
+  background: #101D15 !important;
+  border: 1px solid rgba(210, 230, 210, 0.2) !important;
+  opacity: 1 !important;
+}
+
+.restaurant-results .restaurant-meta-bottom .restaurant-eta,
+.restaurant-results .restaurant-meta-bottom .restaurant-safe-count {
+  color: #C5E8B9 !important;
+}
+
+.restaurant-results .result-heading span {
+  color: #FFFFFF !important;
+}
+
+.restaurant-results .result-heading strong {
+  color: #C5E8B9 !important;
+}/* RESTAURANT PILLS — CONSISTENT SPACING */
+
+/* First row: Rating, Price and Open */
+.restaurant-results .restaurant-meta-top {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-bottom: 8px !important;
+}
+
+.restaurant-results .restaurant-meta-top span {
+  display: inline-flex !important;
+  align-items: center !important;
+  width: fit-content !important;
+  white-space: nowrap !important;
+  padding: 5px 9px !important;
+  border-radius: 7px !important;
+}
+
+/* Second row: ETA and Safe Dishes */
+.restaurant-results .restaurant-meta-bottom {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 6px !important;
+  margin-bottom: 9px !important;
+}
+
+.restaurant-results .restaurant-meta-bottom span {
+  display: inline-flex !important;
+  align-items: center !important;
+  width: fit-content !important;
+  white-space: nowrap !important;
+  padding: 5px 9px !important;
+  border-radius: 7px !important;
+}
+
+/* Keep card sections neatly grouped */
+.restaurant-results .restaurant-card-bottom {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+}
+
+.restaurant-results .restaurant-result-row {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+/* ==========================================
+   GET MENU — DARK CARDS ALWAYS
+   ========================================== */
+
+/* Dish cards: default appearance */
+.result-card[aria-label="Menu results"] .result-row {
+  background: #172B20 !important;
+  background-color: #172B20 !important;
+  color: #F4F2E9 !important;
+  border: 1px solid rgba(190, 215, 190, 0.20) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16) !important;
+  transition: background 0.2s ease, border-color 0.2s ease,
+              transform 0.2s ease !important;
+}
+
+/* Prevent inner sections from showing white backgrounds */
+.result-card[aria-label="Menu results"] .result-row > div {
+  background: transparent !important;
+  color: #F4F2E9 !important;
+}
+
+/* Dish name */
+.result-card[aria-label="Menu results"] .result-row strong {
+  color: #F5F2E9 !important;
+  font-weight: 700 !important;
+}
+
+/* Description */
+.result-card[aria-label="Menu results"] .result-row p,
+.result-card[aria-label="Menu results"] .result-row small {
+  color: #C5D5C7 !important;
+  opacity: 1 !important;
+}
+
+/* Metadata pills */
+.result-card[aria-label="Menu results"] .result-meta > span {
+  background: #263D30 !important;
+  color: #DCEBDD !important;
+  border: 1px solid rgba(190, 215, 190, 0.2) !important;
+  border-radius: 7px !important;
+}
+
+/* Price */
+.result-card[aria-label="Menu results"] .result-row strong:last-child {
+  color: #C5E8B9 !important;
+}
+
+/* Add to cart / action button */
+.result-card[aria-label="Menu results"] .result-action-button {
+  background: #C5E8B9 !important;
+  color: #173B2D !important;
+  border: none !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+}
+
+/* Hover: subtle green, never white-to-black */
+.result-card[aria-label="Menu results"] .result-row:hover {
+  background: #204B39 !important;
+  background-color: #204B39 !important;
+  border-color: #91B58A !important;
+  color: #FFFFFF !important;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22) !important;
+}
+
+.result-card[aria-label="Menu results"] .result-row:hover > div {
+  background: transparent !important;
+}
+
+.result-card[aria-label="Menu results"] .result-row:hover strong,
+.result-card[aria-label="Menu results"] .result-row:hover p,
+.result-card[aria-label="Menu results"] .result-row:hover small {
+  color: #F4F2E9 !important;
 }

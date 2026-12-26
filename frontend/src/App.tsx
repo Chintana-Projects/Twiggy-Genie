@@ -35,15 +35,15 @@ function App() {
 
   const quickPickSuggestions = [
     {
-      label: 'ðŸŒ¶ï¸ Spicy',
+      label: 'Spicy',
       prompt: 'Find something spicy for me',
     },
     {
-      label: 'ðŸ¥— Healthy',
+      label: 'Healthy',
       prompt: 'Suggest healthy meals for me',
     },
     {
-      label: 'ðŸ° Desserts',
+      label: 'Desserts',
       prompt: 'Show me some delicious desserts',
     },
   ]
@@ -119,6 +119,40 @@ function App() {
   const activeRequestSessionRef = useRef<string | null>(null)
   const activeUserIdRef = useRef<number | null>(null)
   const requestGenerationRef = useRef(0)
+
+  // Tracks responses already spoken across navigation between app views.
+  const spokenMessageIdsRef = useRef(new Set<string>())
+  const previousProcessingRef = useRef(false)
+
+  useEffect(() => {
+    const justCompleted = previousProcessingRef.current && !processing
+    previousProcessingRef.current = processing
+
+    if (!justCompleted || !("speechSynthesis" in window)) return
+
+    const latestMessage = messages[messages.length - 1]
+
+    if (
+      !latestMessage ||
+      latestMessage.role !== "assistant" ||
+      latestMessage.waitingForClarification ||
+      latestMessage.waitingForConfirmation ||
+      spokenMessageIdsRef.current.has(latestMessage.id)
+    ) {
+      return
+    }
+
+    const speechText = latestMessage.content.trim()
+    if (!speechText || speechText === "Connecting to Twiggy Genie...") return
+
+    spokenMessageIdsRef.current.add(latestMessage.id)
+
+    const utterance = new SpeechSynthesisUtterance(speechText)
+    utterance.lang = "en-IN"
+    utterance.rate = 1
+    utterance.pitch = 1
+    window.speechSynthesis.speak(utterance)
+  }, [processing, messages])
 
   const { isAuthenticated, user, logout, getAccessToken } = useAuth()
   const { openCart, refreshCart, clearCart } = useCart()
@@ -211,7 +245,7 @@ function App() {
             {
               id: `tracking-${trackingOrder.orderId}-${Date.now()}`,
               role: 'assistant',
-              content: `Order #${trackingOrder.orderId} status updated: ${previousStatus} â†’ ${result.status}.`,
+              content: `Order #${trackingOrder.orderId} status updated: ${previousStatus} → ${result.status}.`,
             },
           ])
         }
@@ -866,7 +900,7 @@ function App() {
                 onConfirm={(highValue) =>
                   submitMessage(
                     highValue
-                      ? 'Yes, confirm the additional â‚¹2,000 charge'
+                      ? 'Yes, confirm the additional ₹2,000 charge'
                       : 'Yes, place the order',
                   )
                 }
@@ -985,7 +1019,7 @@ function App() {
               <section className="discover-center-hero">
                 <div className="discover-hero-content">
                   <span className="discover-eyebrow">
-                    âœ¦ YOUR PERSONAL AI FOOD COMPANION
+                    ✦ YOUR PERSONAL AI FOOD COMPANION
                   </span>
 
                   <h1>
@@ -1015,7 +1049,7 @@ function App() {
                     />
 
                     <button type="submit" disabled={!discoverPrompt.trim()}>
-                      Ask Genie <span>â†—</span>
+                      Ask Genie <span>↗</span>
                     </button>
                   </form>
 
@@ -1038,28 +1072,28 @@ function App() {
                     <button
                       type="button"
                       onClick={() =>
-                        setDiscoverPrompt('Find delicious food under â‚¹300')
+                        setDiscoverPrompt('Find delicious food under ₹300')
                       }
                     >
-                      ðŸ’¸ Under â‚¹300
+                      Under ₹300
                     </button>
                   </div>
 
                   <div className="discover-hero-footer">
-                    <span>âœ¦</span> DISCOVER. DECIDE. DINE.
+                    <span>✦</span> DISCOVER. DECIDE. DINE.
                   </div>
                 </div>
               </section>
             )}
 
             {activeView === 'menu' && (
-              <MenuPage
-                messages={messages}
-                processing={processing}
-                onSearch={(query) => void submitMessage(query)}
-                onStructuredAction={handleStructuredAction}
-              />
-            )}
+  <MenuPage
+    onSelectDish={(query) => {
+      setActiveView('assistant')
+      void submitMessage(query)
+    }}
+  />
+)}
 
             {activeView === 'group-order' && (
               <GroupOrderPage getAccessToken={getAccessToken} user={user} />
@@ -1094,10 +1128,10 @@ function App() {
                   onClick={() => setDiscoverModalOpen(false)}
                   aria-label="Close welcome popup"
                 >
-                  Ã—
+                  ×
                 </button>
 
-                <div className="genie-modal-icon">âœ¦</div>
+                <div className="genie-modal-icon">✦</div>
 
                 <span className="genie-modal-eyebrow">
                   YOUR PERSONAL FOOD ASSISTANT
@@ -1128,7 +1162,7 @@ function App() {
 
                   <button type="submit">
                     <span>Start chatting</span>
-                    <span>â†—</span>
+                    <span>↗</span>
                   </button>
                 </form>
 
@@ -1137,7 +1171,7 @@ function App() {
                 </div>
 
                 <div className="genie-quick-chips">
-                  {['Spicy food', 'Healthy meals', 'Under â‚¹300', 'Desserts'].map(
+                  {['Spicy food', 'Healthy meals', 'Under ₹300', 'Desserts'].map(
                     (item) => (
                       <button
                         key={item}
@@ -1166,7 +1200,7 @@ function App() {
 
       {cartToast && (
         <div className="cart-success-toast" role="status">
-          <span>âœ“</span>
+          <span>✓</span>
           {cartToast}
         </div>
       )}

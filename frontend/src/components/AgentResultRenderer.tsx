@@ -76,14 +76,17 @@ export function AgentResultRenderer({
   const data = asRecord(result)
   if (Object.keys(data).length === 0) return null
 
+  
   if (action === 'SEARCH_RESTAURANTS') {
     const restaurants = asArray(data.restaurants)
+
     return (
-      <div className="result-card" aria-label="Restaurant results">
+      <div className="result-card restaurant-results" aria-label="Restaurant results">
         <div className="result-heading">
           <span>{asText(data.city, 'Restaurants')}</span>
           <strong>{asNumber(data.restaurants_found) ?? restaurants.length} results</strong>
         </div>
+
         {restaurants.length === 0 ? (
           <p className="result-empty">No matching restaurants are available.</p>
         ) : (
@@ -92,51 +95,62 @@ export function AgentResultRenderer({
               const restaurant = asRecord(raw)
               const eta = asNumber(restaurant.delivery_eta_minutes)
               const etaAvailable = asBoolean(restaurant.eta_available) === true
+
               return (
-                <article className="result-row" key={asText(restaurant.id, String(index))}>
-                  <div>
-                    <strong>{asText(restaurant.name)}</strong>
-                    <span>{asText(restaurant.cuisine)} · {asText(restaurant.city)}</span>
-                    {restaurant.description ? null : null}
+                <article
+                  className="result-row restaurant-result-row"
+                  key={asText(restaurant.id, String(index))}
+                >
+                  <div className="restaurant-card-main">
+                    <div className="restaurant-title-group">
+                      <strong>{asText(restaurant.name)}</strong>
+                      <span>
+                        {asText(restaurant.cuisine)} · {asText(restaurant.city)}
+                      </span>
+                    </div>
+
+                    <div className="restaurant-meta-top">
+                      {asNumber(restaurant.rating) !== null && (
+                        <span>Rating {asNumber(restaurant.rating)}</span>
+                      )}
+                      <span>{priceBand(restaurant.price_band)}</span>
+                      <span>
+                        {asBoolean(restaurant.is_open) ? 'Open' : 'Closed/unavailable'}
+                      </span>
+                    </div>
                   </div>
-                  <div className="result-meta">
-  {asNumber(restaurant.rating) !== null
-    ? <span>Rating {asNumber(restaurant.rating)}</span>
-    : null}
-  <span>{priceBand(restaurant.price_band)}</span>
-  <span>{asBoolean(restaurant.is_open) ? 'Open' : 'Closed/unavailable'}</span>
-<span>
-  {etaAvailable && eta !== null
-    ? `~${eta} min estimated delivery`
-    : 'ETA unavailable'}
-</span>
-  {asNumber(restaurant.safe_dish_count) !== null
-    ? <span>{asNumber(restaurant.safe_dish_count)} safe dishes</span>
-    : null}
 
-  <button
-    type="button"
-    className="result-action-button"
-    disabled={
-      typeof restaurant.id !== 'string' &&
-      typeof restaurant.id !== 'number'
-    }
-    onClick={() => {
-  const restaurantId = String(restaurant.id)
+                  <div className="restaurant-card-bottom">
+                    <div className="restaurant-meta-bottom">
+                      <span className="restaurant-eta">
+                        {etaAvailable && eta !== null
+                          ? `~${eta} min estimated delivery`
+                          : 'ETA unavailable'}
+                      </span>
 
-  console.info(
-    '[Twiggy] View Menu clicked:',
-    restaurantId,
-  )
+                      {asNumber(restaurant.safe_dish_count) !== null && (
+                        <span className="restaurant-safe-count">
+                          {asNumber(restaurant.safe_dish_count)} safe dishes
+                        </span>
+                      )}
+                    </div>
 
-  void onStructuredAction('GET_MENU', {
-    restaurant_id: restaurantId,
-  })
-}}
-  >
-    View Menu →
-  </button>
-</div>
+                    <button
+                      type="button"
+                      className="result-action-button"
+                      disabled={
+                        typeof restaurant.id !== 'string' &&
+                        typeof restaurant.id !== 'number'
+                      }
+                      onClick={() => {
+                        void onStructuredAction('GET_MENU', {
+                          restaurant_id: String(restaurant.id),
+                        })
+                      }}
+                    >
+                      View Menu →
+                    </button>
+                  </div>
                 </article>
               )
             })}
@@ -145,6 +159,7 @@ export function AgentResultRenderer({
       </div>
     )
   }
+
 
   if (action === 'GET_MENU') {
     const menu = asArray(data.menu)

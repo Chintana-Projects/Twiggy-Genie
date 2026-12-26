@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { MealSuggestions } from './MealSuggestions'
+import { WeatherSuggestions } from './WeatherSuggestions'
 
 type HomePageProps = {
   userName?: string
@@ -27,9 +28,9 @@ type SpeechWindow = Window & {
 }
 
 const examplePrompts = [
-  'Find spicy vegetarian food under â‚¹300',
+  'Find spicy vegetarian food under \u20B9300',
   'Best South Indian restaurants near me',
-  'Show me popular dishes',
+  
 ]
 
 const heroSubtitles = [
@@ -45,6 +46,7 @@ export function HomePage({ userName, getAccessToken, onExplore }: HomePageProps)
   const [message, setMessage] = useState('')
   const [listening, setListening] = useState(false)
   const [picksOpen, setPicksOpen] = useState(false)
+  const [weatherOpen, setWeatherOpen] = useState(false)
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
 
@@ -124,7 +126,10 @@ export function HomePage({ userName, getAccessToken, onExplore }: HomePageProps)
           className="home-todays-picks"
           onClick={() => setPicksOpen(true)}
         >
-          ✨ Today's Picks
+          {'\u2728'} Today's Picks
+        </button>
+        <button type="button" className="home-weather-picks" onClick={() => setWeatherOpen(true)}>
+          Weather Picks
         </button>
         <img
           className="home-hero-image"
@@ -198,7 +203,7 @@ export function HomePage({ userName, getAccessToken, onExplore }: HomePageProps)
                 disabled={!message.trim()}
                 aria-label="Send message"
               >
-                â†’
+                {'->'}
               </button>
 
               <p>
@@ -228,9 +233,6 @@ export function HomePage({ userName, getAccessToken, onExplore }: HomePageProps)
           </div>
         </div>
 
-        <p className="home-hero-tagline">
-          GOOD FOOD. GREAT MOMENTS. ALWAYS.
-        </p>
       </section>
 
       <footer className="home-footer">
@@ -256,12 +258,35 @@ export function HomePage({ userName, getAccessToken, onExplore }: HomePageProps)
               onClick={() => setPicksOpen(false)}
               aria-label="Close recommendations"
             >
-              ×
+              �
             </button>
             <MealSuggestions getAccessToken={getAccessToken} />
+          </div>
+        </div>
+      )}
+      {weatherOpen && (
+        <div className="weather-picks-overlay" onClick={() => setWeatherOpen(false)}>
+          <div
+            className="weather-picks-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Weather-based food picks"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="weather-picks-close"
+              onClick={() => setWeatherOpen(false)}
+              aria-label="Close weather recommendations"
+            >
+              �
+            </button>
+            <WeatherSuggestions getAccessToken={getAccessToken} />
           </div>
         </div>
       )}
     </main>
   )
 }
+
+

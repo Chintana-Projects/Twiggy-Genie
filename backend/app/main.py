@@ -292,4 +292,6 @@ from .group_routes import router as group_router
 app.include_router(group_router)
 
 from .meal_suggestions import router as meal_suggestions_router
+from .weather_suggestions import router as weather_suggestions_router
 app.include_router(meal_suggestions_router)
+app.include_router(weather_suggestions_router)

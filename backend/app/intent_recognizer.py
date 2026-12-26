@@ -1603,7 +1603,7 @@ def _extract_contextual_menu_intent(
     message: str,
     history: Sequence[Mapping[str, Any]] | None,
 ) -> AgentIntent | None:
-    """Resolve English and Hinglish menu requests using restaurant history."""
+    """Resolve menu requests using trusted restaurant search/menu history."""
 
     is_menu_request = bool(
         re.search(
@@ -1615,6 +1615,39 @@ def _extract_contextual_menu_intent(
     if not is_menu_request:
         return None
 
+    normalized_message = _normalize_dish_name(message)
+
+    # First resolve an explicitly named restaurant from trusted search results.
+    search_context = _extract_search_restaurant_context(history)
+    matching_restaurants = []
+
+    for restaurant in search_context:
+        normalized_name = _normalize_dish_name(restaurant["name"])
+
+        if normalized_name and normalized_name in normalized_message:
+            matching_restaurants.append(restaurant)
+
+    unique_matches = {
+        item["id"]: item
+        for item in matching_restaurants
+    }
+
+    if len(unique_matches) == 1:
+        restaurant = next(iter(unique_matches.values()))
+
+        return AgentIntent.model_validate({
+            "action": "GET_MENU",
+            "response": (
+                f"I'll fetch the available menu for "
+                f"{restaurant['name']}."
+            ),
+            "tool_arguments": {
+                "restaurant_id": restaurant["id"].upper(),
+            },
+            "clarification_required": False,
+        })
+
+    # Preserve existing contextual menu behaviour for pronoun-based requests.
     has_context_reference = bool(
         re.search(
             r"(?i)\b(this|that|same|selected|current|"

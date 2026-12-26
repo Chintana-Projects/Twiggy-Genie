@@ -1,632 +1,148 @@
-
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
-import type {
-  ChatMessage,
-  SearchRestaurantsResult,
-  SearchRestaurantResult,
-  GetMenuResult,
-} from '../types/chat'
+﻿import './MenuPage.css'
 
 type Props = {
-  messages: ChatMessage[]
-  processing: boolean
-  onSearch: (query: string) => void
-  onStructuredAction: (
-    action: 'GET_MENU' | 'ADD_TO_CART',
-    arguments_: Record<string, unknown>,
-  ) => void | Promise<void>
+  onSelectDish: (query: string) => void
 }
 
-type Category =
-  | 'All'
-  | 'Pizza'
-  | 'Biryani'
-  | 'Burger'
-  | 'Healthy'
-  | 'Desserts'
-
-type SortOption = 'Popular' | 'Rating' | 'Delivery Time'
-
-const categories: Category[] = [
-  'All',
-  'Pizza',
-  'Biryani',
-  'Burger',
-  'Healthy',
-  'Desserts',
+const foodCategories = [
+  {
+    name: 'Biryani',
+    description: 'Rich, aromatic and flavourful',
+    image: 'https://images.unsplash.com/photo-1631515243349-e0cb75fb8d3a?auto=format&fit=crop&w=900&q=85',
+    query: 'Biryani',
+    tag: 'POPULAR',
+  },
+  {
+    name: 'Pizza',
+    description: 'Cheesy slices and crispy crusts',
+    image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=700',
+    query: 'Pizza',
+  },
+  {
+    name: 'Burgers',
+    description: 'Juicy burgers and loaded bites',
+    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=700',
+    query: 'Burgers',
+  },
+  {
+    name: 'South Indian',
+    description: 'Dosas, idlis and more',
+    image: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=700',
+    query: 'South Indian food',
+  },
+  {
+    name: 'Chinese',
+    description: 'Noodles, rice and stir-fries',
+    image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=700',
+    query: 'Chinese food',
+  },
+  {
+    name: 'Desserts',
+    description: 'Sweet treats for every mood',
+    image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=900&q=85',
+    query: 'Desserts',
+  },
+  {
+    name: 'Healthy Bowls',
+    description: 'Fresh, nourishing and delicious',
+    image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=700',
+    query: 'Healthy food bowls',
+  },
+  {
+    name: 'Pasta',
+    description: 'Comfort food with Italian flavours',
+    image: 'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=700',
+    query: 'Pasta',
+  },
+  {
+    name: 'Rolls & Wraps',
+    description: 'Quick, tasty handheld meals',
+    image: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=700',
+    query: 'Rolls and wraps',
+  },
 ]
 
-const popularCuisines = [
-  'South Indian',
-  'North Indian',
-  'Chinese',
-  'Italian',
-  'Pizza',
-  'Biryani',
-  'Burgers',
-  'Desserts',
-]
-
-function unwrapResult(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return {}
-  }
-
-  const record = value as Record<string, unknown>
-
-  if (
-    record.result &&
-    typeof record.result === 'object' &&
-    !Array.isArray(record.result)
-  ) {
-    return record.result as Record<string, unknown>
-  }
-
-  return record
-}
-
-function getLatestSearch(
-  messages: ChatMessage[],
-): SearchRestaurantsResult | null {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const message = messages[i]
-
-    if (
-      message.action !== 'SEARCH_RESTAURANTS' ||
-      !message.toolResult
-    ) {
-      continue
-    }
-
-    const data = unwrapResult(message.toolResult)
-
-    if (Array.isArray(data.restaurants)) {
-      return data as unknown as SearchRestaurantsResult
-    }
-  }
-
-  return null
-}
-
-function getMenuForRestaurant(
-  messages: ChatMessage[],
-  restaurantId: string,
-): GetMenuResult | null {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const message = messages[i]
-
-    if (
-      message.action !== 'GET_MENU' ||
-      !message.toolResult
-    ) {
-      continue
-    }
-
-    const data = unwrapResult(message.toolResult)
-
-    if (
-      data.restaurant_id === restaurantId &&
-      Array.isArray(data.menu)
-    ) {
-      return data as unknown as GetMenuResult
-    }
-  }
-
-  return null
-}
-
-function formatPriceBand(band: number): string {
-  return '₹'.repeat(Math.max(1, Math.min(4, band)))
-}
-
-export function MenuPage({
-  messages,
-  processing,
-  onSearch,
-  onStructuredAction,
-}: Props) {
-  const [query, setQuery] = useState('')
-  const [category, setCategory] = useState<Category>('All')
-  const [sort, setSort] = useState<SortOption>('Popular')
-  const [selectedRestaurantId, setSelectedRestaurantId] =
-    useState<string | null>(null)
-
-  const initialSearchStarted = useRef(false)
-
-  const searchResult = getLatestSearch(messages)
-  const restaurants = searchResult?.restaurants ?? []
-
-  const selectedMenu = selectedRestaurantId
-    ? getMenuForRestaurant(messages, selectedRestaurantId)
-    : null
-
-  // Automatically discover real restaurants when Menu is first opened.
-  useEffect(() => {
-    const previousSearchExists = messages.some(
-      (message) => message.action === 'SEARCH_RESTAURANTS',
-    )
-
-    if (
-      initialSearchStarted.current ||
-      previousSearchExists
-    ) {
-      return
-    }
-
-    initialSearchStarted.current = true
-
-    onSearch('Find trending popular restaurants in Bengaluru')
-  }, [messages, onSearch])
-
-  // Ctrl + K / Command + K focuses the search input.
-  useEffect(() => {
-    const handleShortcut = (event: KeyboardEvent) => {
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        event.key.toLowerCase() === 'k'
-      ) {
-        event.preventDefault()
-
-        document
-          .querySelector<HTMLInputElement>(
-            '.menu-search-form input',
-          )
-          ?.focus()
-      }
-    }
-
-    window.addEventListener('keydown', handleShortcut)
-
-    return () => {
-      window.removeEventListener('keydown', handleShortcut)
-    }
-  }, [])
-
-  const filteredRestaurants = useMemo(() => {
-    let result = [...restaurants]
-
-    if (category !== 'All') {
-      const term = category.toLowerCase()
-
-      result = result.filter((restaurant) => {
-        const searchable = [
-          restaurant.name,
-          restaurant.cuisine,
-          restaurant.description ?? '',
-        ]
-          .join(' ')
-          .toLowerCase()
-
-        return searchable.includes(term)
-      })
-    }
-
-    if (sort === 'Rating') {
-      result.sort((a, b) => b.rating - a.rating)
-    } else if (sort === 'Delivery Time') {
-      result.sort(
-        (a, b) =>
-          (a.delivery_eta_minutes ?? Number.MAX_SAFE_INTEGER) -
-          (b.delivery_eta_minutes ?? Number.MAX_SAFE_INTEGER),
-      )
-    } else {
-      result.sort(
-        (a, b) =>
-          b.safe_dish_count - a.safe_dish_count ||
-          b.rating - a.rating,
-      )
-    }
-
-    return result
-  }, [restaurants, category, sort])
-
-  const handleSearch = (
-    event: FormEvent<HTMLFormElement>,
-  ) => {
-    event.preventDefault()
-
-    if (!query.trim() || processing) return
-
-    setSelectedRestaurantId(null)
-
-    onSearch(`Find restaurants for: ${query.trim()}`)
-  }
-
-  const handleCuisineSearch = (cuisine: string) => {
-    if (processing) return
-
-    setQuery(cuisine)
-    setCategory('All')
-    setSelectedRestaurantId(null)
-
-    onSearch(`Find ${cuisine} restaurants in Bengaluru`)
-  }
-
-  const handleViewMenu = (
-    restaurant: SearchRestaurantResult,
-  ) => {
-    setSelectedRestaurantId(restaurant.id)
-
-    void onStructuredAction('GET_MENU', {
-      restaurant_id: restaurant.id,
-    })
-  }
-
-  const showSkeletons =
-    processing &&
-    !selectedRestaurantId
-
-  const showInitialSkeletons =
-    !searchResult &&
-    initialSearchStarted.current &&
-    !selectedRestaurantId
-
+export function MenuPage({ onSelectDish }: Props) {
   return (
-    <main className="menu-marketplace">
+    <main className="dish-discovery-page">
 
-      {/* PAGE HEADER */}
+      <header className="dish-discovery-header">
+        <span className="menu-eyebrow">
+          TWIGGY GENIE / FOOD DISCOVERY
+        </span>
 
-      <header className="menu-marketplace-header">
-        <div>
-          <span className="menu-eyebrow">
-            TWIGGY GENIE / 02
-          </span>
+        <h1>
+          What are you <span>craving?</span>
+        </h1>
 
-          <h1>
-            Explore <span>Menus.</span>
-          </h1>
-
-          <p>
-            Find your next favourite meal.
-          </p>
-        </div>
+        <p>
+          Explore delicious choices. We'll find the restaurants
+          that serve your favourites.
+        </p>
       </header>
 
-      {/* SEARCH */}
+      <section className="dish-category-section">
+        <div className="dish-section-heading">
+          <div>
+            <span className="menu-eyebrow">
+              EXPLORE YOUR FAVOURITES
+            </span>
+            <h2>Choose your craving</h2>
+          </div>
 
-      <form
-        className="menu-search-form"
-        onSubmit={handleSearch}
-      >
-        <span aria-hidden="true">⌕</span>
+          <span className="dish-category-count">
+            {foodCategories.length} categories
+          </span>
+        </div>
 
-        <input
-          value={query}
-          onChange={(event) =>
-            setQuery(event.target.value)
-          }
-          placeholder="Search restaurants, cuisines or cravings..."
-          aria-label="Search restaurants"
-        />
-
-        <kbd className="menu-search-shortcut">
-          ⌘ K
-        </kbd>
-
-        <button
-          type="submit"
-          disabled={processing || !query.trim()}
-        >
-          {processing ? 'Searching...' : 'Search'}
-        </button>
-      </form>
-
-      {/* CATEGORY FILTERS AND SORT */}
-
-      <div className="menu-filter-toolbar">
-
-        <div
-          className="menu-category-filters"
-          aria-label="Restaurant categories"
-        >
-          {categories.map((item) => (
+        <div className="dish-category-grid">
+          {foodCategories.map((category) => (
             <button
-              key={item}
               type="button"
-              className={
-                category === item ? 'active' : ''
+              className="dish-category-card"
+              key={category.name}
+              onClick={() =>
+                onSelectDish(
+                  `Find restaurants in Bengaluru that serve ${category.query}. Show me the available options.`,
+                )
               }
-              onClick={() => setCategory(item)}
+              aria-label={`Find restaurants serving ${category.name}`}
             >
-              {item}
+              <div className="dish-category-image">
+                <img
+                  src={category.image}
+                  alt={category.name}
+                  loading="lazy"
+                />
+
+                {category.tag && (
+                  <span className="dish-category-tag">
+                    {category.tag}
+                  </span>
+                )}
+
+                <span className="dish-category-arrow">
+                  ↗
+                </span>
+              </div>
+
+              <div className="dish-category-info">
+                <h3>{category.name}</h3>
+                <p>{category.description}</p>
+              </div>
             </button>
           ))}
         </div>
+      </section>
 
-        <label className="menu-sort-control">
-          <span>Sort by</span>
-
-          <select
-            value={sort}
-            onChange={(event) =>
-              setSort(event.target.value as SortOption)
-            }
-          >
-            <option value="Popular">Popular</option>
-            <option value="Rating">Rating</option>
-            <option value="Delivery Time">
-              Delivery Time
-            </option>
-          </select>
-        </label>
-
-      </div>
-
-      {/* SELECTED RESTAURANT MENU */}
-
-      {selectedRestaurantId && (
-        <section className="menu-selected-dishes">
-
-          <div className="menu-section-heading">
-            <div>
-              <span className="menu-eyebrow">
-                RESTAURANT MENU
-              </span>
-
-              <h2>
-                {selectedMenu?.restaurant_name ??
-                  'Loading menu...'}
-              </h2>
-            </div>
-
-            <button
-              type="button"
-              onClick={() =>
-                setSelectedRestaurantId(null)
-              }
-            >
-              ← Back to restaurants
-            </button>
-          </div>
-
-          {processing && !selectedMenu ? (
-            <p className="menu-empty-state">
-              Loading dishes...
-            </p>
-          ) : selectedMenu?.menu?.length ? (
-
-            <div className="menu-dish-grid">
-
-              {selectedMenu.menu.map((dish) => (
-                <article
-                  className="menu-dish-card"
-                  key={dish.id}
-                >
-                  <div>
-                    <span className="menu-dish-type">
-                      {dish.veg_type === 'veg'
-                        ? '● VEG'
-                        : dish.veg_type.toUpperCase()}
-                    </span>
-
-                    <h3>{dish.name}</h3>
-
-                    <p>
-                      Rating {dish.rating} · Spice{' '}
-                      {dish.spice_level}/5
-                    </p>
-
-                    <strong>
-                      ₹{dish.price}
-                    </strong>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void onStructuredAction(
-                        'ADD_TO_CART',
-                        {
-                          dish_id: dish.id,
-                          quantity: 1,
-                        },
-                      )
-                    }
-                  >
-                    + Add
-                  </button>
-                </article>
-              ))}
-
-            </div>
-
-          ) : (
-
-            <p className="menu-empty-state">
-              {selectedMenu
-                ? 'No dishes are available for this restaurant.'
-                : 'The menu will appear here when it loads.'}
-            </p>
-
-          )}
-
-        </section>
-      )}
-
-      {/* RESTAURANT MARKETPLACE */}
-
-      {!selectedRestaurantId && (
-        <section className="menu-restaurant-section">
-
-          <div className="menu-section-heading">
-            <div>
-              <span className="menu-eyebrow">
-                CURATED FOR YOUR CRAVINGS
-              </span>
-
-              <h2>
-                {searchResult
-                  ? 'Restaurants'
-                  : 'Trending in Bengaluru'}
-              </h2>
-            </div>
-
-            <span className="menu-result-count">
-              {showSkeletons || showInitialSkeletons
-                ? 'Finding restaurants...'
-                : `${filteredRestaurants.length} results`}
-            </span>
-          </div>
-
-          {/* SIX SKELETON CARDS */}
-
-          {showSkeletons || showInitialSkeletons ? (
-
-            <div className="menu-restaurant-grid">
-              {Array.from({ length: 6 }).map(
-                (_, index) => (
-                  <div
-                    className="menu-skeleton-card"
-                    key={index}
-                  >
-                    <div className="skeleton-line skeleton-short" />
-
-                    <div className="skeleton-line skeleton-title" />
-
-                    <div className="skeleton-line skeleton-description" />
-
-                    <div className="skeleton-line skeleton-description" />
-
-                    <div className="skeleton-footer" />
-                  </div>
-                ),
-              )}
-            </div>
-
-          ) : filteredRestaurants.length > 0 ? (
-
-            /* REAL RESTAURANT CARDS */
-
-            <div className="menu-restaurant-grid">
-
-              {filteredRestaurants.map((restaurant) => (
-                <article
-                  className="menu-restaurant-card"
-                  key={restaurant.id}
-                >
-
-                  <div className="menu-card-topline">
-                    <span>
-                      {restaurant.cuisine}
-                    </span>
-
-                    <span
-                      className={
-                        restaurant.is_open
-                          ? 'restaurant-open'
-                          : 'restaurant-closed'
-                      }
-                    >
-                      {restaurant.is_open
-                        ? '● Open'
-                        : '● Unavailable'}
-                    </span>
-                  </div>
-
-                  <h3>
-                    {restaurant.name}
-                  </h3>
-
-                  <p className="menu-restaurant-description">
-                    {restaurant.description ||
-                      `${restaurant.cuisine} cuisine in ${restaurant.city}`}
-                  </p>
-
-                  <div className="menu-restaurant-stats">
-                    <span>
-                      ★ {restaurant.rating.toFixed(1)}
-                    </span>
-
-                    <span>
-                      {formatPriceBand(
-                        restaurant.price_band,
-                      )}
-                    </span>
-
-                    <span>
-  {restaurant.eta_available &&
-  restaurant.delivery_eta_minutes !== null
-    ? `~${restaurant.delivery_eta_minutes} min`
-    : 'ETA unavailable'}
-</span>
-                  </div>
-
-                  <div className="menu-card-footer">
-                    <span>
-                      {restaurant.safe_dish_count} safe dishes
-                    </span>
-
-                    <button
-                      type="button"
-                      disabled={
-                        !restaurant.is_open || processing
-                      }
-                      onClick={() =>
-                        handleViewMenu(restaurant)
-                      }
-                    >
-                      View Menu →
-                    </button>
-                  </div>
-
-                </article>
-              ))}
-
-            </div>
-
-          ) : (
-
-            /* SMALL, HELPFUL EMPTY STATE */
-
-            <div className="menu-browse-empty">
-              <h3>
-                {query
-                  ? `We couldn't find "${query}".`
-                  : 'No restaurants found right now.'}
-              </h3>
-
-              <p>
-                Try Pizza or Biryani, or browse popular cuisines below.
-              </p>
-            </div>
-
-          )}
-
-        </section>
-      )}
-
-      {/* BROWSE BY CUISINE */}
-
-      {!selectedRestaurantId && (
-        <section className="menu-cuisine-section">
-
-          <span className="menu-eyebrow">
-            FIND YOUR CRAVING
-          </span>
-
-          <h2>Browse by Cuisine</h2>
-
-          <div className="menu-cuisine-grid">
-
-            {popularCuisines.map((cuisine) => (
-              <button
-                key={cuisine}
-                type="button"
-                disabled={processing}
-                onClick={() =>
-                  handleCuisineSearch(cuisine)
-                }
-              >
-                {cuisine}
-                <span>↗</span>
-              </button>
-            ))}
-
-          </div>
-
-        </section>
-      )}
+      <section className="dish-discovery-footer">
+        <span>NOT SURE WHAT TO EAT?</span>
+        <h2>Let Twiggy help you decide.</h2>
+        <p>
+          Open your AI Assistant and tell Twiggy what you're
+          in the mood for.
+        </p>
+      </section>
 
     </main>
   )

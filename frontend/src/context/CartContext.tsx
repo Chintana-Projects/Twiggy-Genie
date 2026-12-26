@@ -13,6 +13,7 @@ import { useAuth } from './AuthContext'
 import {
   getCart,
   deleteCartItem,
+  updateCartItem,
 } from '../services/cartService'
 import { ApiError } from '../services/apiClient'
 import type { CartResponse } from '../types/cart'
@@ -27,6 +28,7 @@ type CartContextValue = {
   toggleCart: () => void
   refreshCart: () => Promise<void>
   removeCartItem: (dishId: string) => Promise<void>
+  updateCartItemQuantity: (dishId: string, quantity: number) => Promise<void>
   clearCart: () => void
 }
 
@@ -153,6 +155,59 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [getAccessToken, isAuthenticated, user])
 
+  const updateCartItemQuantity = useCallback(async (dishId: string, quantity: number) => {
+    if (!isAuthenticated || !user) {
+      throw new Error('Please sign in to update your cart.')
+    }
+
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+      throw new Error('Quantity must be between 1 and 20.')
+    }
+
+    const token = getAccessToken()
+    if (!token) {
+      throw new Error('Your session has expired. Please sign in again.')
+    }
+
+    const userId = user.id
+    const generation = ++requestGenerationRef.current
+
+    setLoading(true)
+    setError('')
+
+    try {
+      await updateCartItem(token, dishId, quantity)
+      const response = await getCart(token)
+
+      if (
+        activeUserIdRef.current !== userId
+        || generation !== requestGenerationRef.current
+      ) return
+
+      setCart(response.user_id === userId ? response : null)
+    } catch (caught) {
+      if (
+        activeUserIdRef.current === userId
+        && generation === requestGenerationRef.current
+      ) {
+        setError(
+          caught instanceof ApiError
+            ? caught.message
+            : caught instanceof Error
+              ? caught.message
+              : 'Could not update this item.',
+        )
+      }
+      throw caught
+    } finally {
+      if (
+        activeUserIdRef.current === userId
+        && generation === requestGenerationRef.current
+      ) {
+        setLoading(false)
+      }
+    }
+  }, [getAccessToken, isAuthenticated, user])
   useEffect(() => {
     if (!isAuthenticated || !user) {
       activeUserIdRef.current = null
@@ -184,6 +239,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     toggleCart: () => setIsOpen((open) => !open),
     refreshCart,
     removeCartItem,
+    updateCartItemQuantity,
     clearCart,
   }), [
     cart,
@@ -193,6 +249,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     loading,
     refreshCart,
     removeCartItem,
+    updateCartItemQuantity,
   ])
 
   return (
@@ -207,3 +264,7 @@ export function useCart() {
   if (!context) throw new Error('useCart must be used within CartProvider')
   return context
 }
+
+
+
+
