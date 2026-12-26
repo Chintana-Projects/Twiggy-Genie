@@ -25,24 +25,28 @@ _JWT_LIKE_PATTERN = re.compile(
 )
 
 
+
+
 _POSITIVE_CONFIRMATION_PATTERN = re.compile(
     r"(?i)^\s*(?:"
     r"yes(?:\s*,?\s*(?:please\s*)?(?:"
-    r"place(?:\s+the)?\s+order|"
+    r"place(?:\s+(?:the|my))?\s+order|"
     r"place it|"
     r"confirm(?:\s+(?:my|the|this))?(?:\s+order)?|"
     r"proceed"
     r"))?"
     r"|yeah|yep|sure|"
     r"i\s+confirm(?:\s+(?:my|the|this))?(?:\s+order)?|"
-    r"confirm(?:\s+(?:my|the|this))?\s+order|"
-    r"place(?:\s+the)?\s+order|"
+    r"confirm(?:\s+(?:my|the|this))?(?:\s+order)?|"
+    r"place(?:\s+(?:the|my))?\s+order|"
     r"place it|"
-    r"go ahead(?:\s+and\s+place(?:\s+the)?\s+order)?|"
+    r"go ahead(?:\s+and\s+place(?:\s+(?:the|my))?\s+order)?|"
     r"proceed(?:\s+with\s+the\s+order)?|"
     r"confirm(?:\s+the)?(?:\s+additional)?(?:\s+[\w₹,]+)*\s+charge"
     r")\s*[.!]?\s*$"
 )
+
+
 
 _HIGH_VALUE_CONFIRMATION_PATTERN = re.compile(
     r"(?i)\b(?:confirm|proceed|place|approve)\b.{0,60}"
@@ -990,6 +994,33 @@ class AgentOrchestrator:
                 success=False,
                 error="The conversation session could not be accessed safely.",
             )
+        if action == AgentAction.GET_MENU:
+            history = await self.session_store.get_history(
+                session_id,
+                authenticated_user_id,
+                limit=20,
+            )
+
+            restaurant_id = arguments.get("restaurant_id")
+
+            if isinstance(restaurant_id, str) and restaurant_id:
+                search_filters = _get_latest_search_filters(
+                    history,
+                    restaurant_id,
+                )
+
+                if search_filters is not None:
+                    arguments = dict(arguments)
+
+                    if search_filters.get("max_dish_price") is not None:
+                        arguments["max_price"] = search_filters[
+                            "max_dish_price"
+                        ]
+
+                    if search_filters.get("min_spice_level") is not None:
+                        arguments["min_spice_level"] = search_filters[
+                            "min_spice_level"
+                        ]
 
         try:
             intent = AgentIntent(
@@ -2432,6 +2463,14 @@ class AgentOrchestrator:
                 policy,
             )
 
+        intent_arguments = (
+            intent.tool_arguments.model_dump(mode="python")
+            if hasattr(intent.tool_arguments, "model_dump")
+            else dict(intent.tool_arguments)
+            if isinstance(intent.tool_arguments, Mapping)
+            else {}
+        )
+
         return await self._finish(
             session_id=session_id,
             authenticated_user_id=authenticated_user_id,
@@ -2446,14 +2485,11 @@ class AgentOrchestrator:
             error=error if not success else None,
             search_filters=(
                 {
-                    key: intent.tool_arguments.get(key)
+                    key: intent_arguments.get(key)
                     for key in ("max_dish_price", "min_spice_level")
-                    if intent.tool_arguments.get(key) is not None
+                    if intent_arguments.get(key) is not None
                 }
-                if (
-                    intent.action == AgentAction.SEARCH_RESTAURANTS
-                    and isinstance(intent.tool_arguments, Mapping)
-                )
+                if intent.action == AgentAction.SEARCH_RESTAURANTS
                 else None
             ),
         )
