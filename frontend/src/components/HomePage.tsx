@@ -1,8 +1,10 @@
 
 import { useEffect, useRef, useState } from 'react'
+import { MealSuggestions } from './MealSuggestions'
 
 type HomePageProps = {
   userName?: string
+  getAccessToken: () => string | null
   onExplore: (message: string) => void
 }
 
@@ -25,7 +27,7 @@ type SpeechWindow = Window & {
 }
 
 const examplePrompts = [
-  'Find spicy vegetarian food under ₹300',
+  'Find spicy vegetarian food under â‚¹300',
   'Best South Indian restaurants near me',
   'Show me popular dishes',
 ]
@@ -36,12 +38,13 @@ const heroSubtitles = [
   'Ready to discover your next favourite meal?',
 ]
 
-export function HomePage({ userName, onExplore }: HomePageProps) {
+export function HomePage({ userName, getAccessToken, onExplore }: HomePageProps) {
   const firstName = userName?.trim().split(/\s+/)[0]
 
   const [subtitleIndex, setSubtitleIndex] = useState(0)
   const [message, setMessage] = useState('')
   const [listening, setListening] = useState(false)
+  const [picksOpen, setPicksOpen] = useState(false)
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
 
@@ -116,6 +119,13 @@ export function HomePage({ userName, onExplore }: HomePageProps) {
   return (
     <main className="home-page">
       <section className="home-hero home-hero-chat-layout">
+        <button
+          type="button"
+          className="home-todays-picks"
+          onClick={() => setPicksOpen(true)}
+        >
+          ✨ Today's Picks
+        </button>
         <img
           className="home-hero-image"
           src="https://www.pbhealth.com/_next/image?q=75&url=https%3A%2F%2Fcdn.pbhealth.com%2Fblogs%2FSouth_Indian_Meal_Plans_4b50c7ef42.webp&w=3840"
@@ -188,7 +198,7 @@ export function HomePage({ userName, onExplore }: HomePageProps) {
                 disabled={!message.trim()}
                 aria-label="Send message"
               >
-                →
+                â†’
               </button>
 
               <p>
@@ -227,6 +237,31 @@ export function HomePage({ userName, onExplore }: HomePageProps) {
         <span>TG. TWIGGY GENIE</span>
         <span>MADE FOR THE LOVE OF GOOD FOOD.</span>
       </footer>
+
+      {picksOpen && (
+        <div
+          className="meal-picks-overlay"
+          onClick={() => setPicksOpen(false)}
+        >
+          <div
+            className="meal-picks-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Today's meal picks"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="meal-picks-close"
+              onClick={() => setPicksOpen(false)}
+              aria-label="Close recommendations"
+            >
+              ×
+            </button>
+            <MealSuggestions getAccessToken={getAccessToken} />
+          </div>
+        </div>
+      )}
     </main>
   )
 }

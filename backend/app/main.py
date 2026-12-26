@@ -9,6 +9,7 @@ from .eval_routes import router as eval_router
 from .config import get_cors_origins
 from .database import get_db, create_database
 from .models import User
+from . import group_models  # Register additive group-ordering tables
 from .auth import (
     hash_password,
     verify_password,
@@ -287,3 +288,8 @@ app.include_router(commerce_router)
 
 from .agent_routes import router as agent_router
 app.include_router(agent_router)
+from .group_routes import router as group_router
+app.include_router(group_router)
+
+from .meal_suggestions import router as meal_suggestions_router
+app.include_router(meal_suggestions_router)

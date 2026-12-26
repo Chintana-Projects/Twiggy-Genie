@@ -8,6 +8,7 @@ import { Sidebar } from './components/Sidebar'
 import { ChatWorkspace } from './components/ChatWorkspace'
 import { AuthScreen } from './components/AuthScreen'
 import { MenuPage } from './components/MenuPage'
+import { GroupOrderPage } from './components/GroupOrderPage'
 import { useAuth } from './context/AuthContext'
 import type { ChatMessage } from './types/chat'
 import {
@@ -34,15 +35,15 @@ function App() {
 
   const quickPickSuggestions = [
     {
-      label: '🌶️ Spicy',
+      label: 'ðŸŒ¶ï¸ Spicy',
       prompt: 'Find something spicy for me',
     },
     {
-      label: '🥗 Healthy',
+      label: 'ðŸ¥— Healthy',
       prompt: 'Suggest healthy meals for me',
     },
     {
-      label: '🍰 Desserts',
+      label: 'ðŸ° Desserts',
       prompt: 'Show me some delicious desserts',
     },
   ]
@@ -210,7 +211,7 @@ function App() {
             {
               id: `tracking-${trackingOrder.orderId}-${Date.now()}`,
               role: 'assistant',
-              content: `Order #${trackingOrder.orderId} status updated: ${previousStatus} → ${result.status}.`,
+              content: `Order #${trackingOrder.orderId} status updated: ${previousStatus} â†’ ${result.status}.`,
             },
           ])
         }
@@ -844,6 +845,7 @@ function App() {
             {activeView === 'home' && (
               <HomePage
                 userName={user.name}
+                getAccessToken={getAccessToken}
                 onExplore={(message) => {
                   setActiveView('assistant')
                   void submitMessage(message)
@@ -864,7 +866,7 @@ function App() {
                 onConfirm={(highValue) =>
                   submitMessage(
                     highValue
-                      ? 'Yes, confirm the additional ₹2,000 charge'
+                      ? 'Yes, confirm the additional â‚¹2,000 charge'
                       : 'Yes, place the order',
                   )
                 }
@@ -983,7 +985,7 @@ function App() {
               <section className="discover-center-hero">
                 <div className="discover-hero-content">
                   <span className="discover-eyebrow">
-                    ✦ YOUR PERSONAL AI FOOD COMPANION
+                    âœ¦ YOUR PERSONAL AI FOOD COMPANION
                   </span>
 
                   <h1>
@@ -1013,7 +1015,7 @@ function App() {
                     />
 
                     <button type="submit" disabled={!discoverPrompt.trim()}>
-                      Ask Genie <span>↗</span>
+                      Ask Genie <span>â†—</span>
                     </button>
                   </form>
 
@@ -1036,15 +1038,15 @@ function App() {
                     <button
                       type="button"
                       onClick={() =>
-                        setDiscoverPrompt('Find delicious food under ₹300')
+                        setDiscoverPrompt('Find delicious food under â‚¹300')
                       }
                     >
-                      💸 Under ₹300
+                      ðŸ’¸ Under â‚¹300
                     </button>
                   </div>
 
                   <div className="discover-hero-footer">
-                    <span>✦</span> DISCOVER. DECIDE. DINE.
+                    <span>âœ¦</span> DISCOVER. DECIDE. DINE.
                   </div>
                 </div>
               </section>
@@ -1057,6 +1059,10 @@ function App() {
                 onSearch={(query) => void submitMessage(query)}
                 onStructuredAction={handleStructuredAction}
               />
+            )}
+
+            {activeView === 'group-order' && (
+              <GroupOrderPage getAccessToken={getAccessToken} user={user} />
             )}
 
             {activeView === 'profile' && (
@@ -1088,10 +1094,10 @@ function App() {
                   onClick={() => setDiscoverModalOpen(false)}
                   aria-label="Close welcome popup"
                 >
-                  ×
+                  Ã—
                 </button>
 
-                <div className="genie-modal-icon">✦</div>
+                <div className="genie-modal-icon">âœ¦</div>
 
                 <span className="genie-modal-eyebrow">
                   YOUR PERSONAL FOOD ASSISTANT
@@ -1122,7 +1128,7 @@ function App() {
 
                   <button type="submit">
                     <span>Start chatting</span>
-                    <span>↗</span>
+                    <span>â†—</span>
                   </button>
                 </form>
 
@@ -1131,7 +1137,7 @@ function App() {
                 </div>
 
                 <div className="genie-quick-chips">
-                  {['Spicy food', 'Healthy meals', 'Under ₹300', 'Desserts'].map(
+                  {['Spicy food', 'Healthy meals', 'Under â‚¹300', 'Desserts'].map(
                     (item) => (
                       <button
                         key={item}
@@ -1160,7 +1166,7 @@ function App() {
 
       {cartToast && (
         <div className="cart-success-toast" role="status">
-          <span>✓</span>
+          <span>âœ“</span>
           {cartToast}
         </div>
       )}
