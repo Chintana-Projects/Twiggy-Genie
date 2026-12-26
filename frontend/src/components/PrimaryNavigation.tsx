@@ -6,6 +6,7 @@ export type AppView =
   | 'assistant'
   | 'profile'
   | 'settings'
+  | 'group-order'
 
 type PrimaryNavigationProps = {
   activeView: AppView
@@ -17,12 +18,13 @@ const navigationItems: {
   label: string
   icon: string
 }[] = [
-  { id: 'home', label: 'Home', icon: '⌂' },
-  { id: 'discover', label: 'Discover', icon: '◉' },
-  { id: 'menu', label: 'Menu', icon: '▤' },
-  { id: 'assistant', label: 'AI Assistant', icon: '✧' },
-  { id: 'profile', label: 'Profile', icon: '♙' },
-  { id: 'settings', label: 'Settings', icon: '⚙' },
+  { id: 'home', label: 'Home', icon: '\u2302' },
+  { id: 'discover', label: 'Discover', icon: '\u25C9' },
+  { id: 'menu', label: 'Menu', icon: '\u25A4' },
+  { id: 'assistant', label: 'AI Assistant', icon: '\u2727' },
+  { id: 'profile', label: 'Profile', icon: '\u2659' },
+  { id: 'settings', label: 'Settings', icon: '\u2699' },
+  { id: 'group-order', label: 'Group Order', icon: '\uD83D\uDC65' },
 ]
 
 export function PrimaryNavigation({
