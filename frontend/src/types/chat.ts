@@ -2,7 +2,7 @@
 export type ToolTraceItem = {
   id: string
   toolName: string
-  status: 'running' | 'completed' | 'failed'
+  status: 'running' | 'completed' | 'failed' | 'clarification' | 'clarification'
   error?: string
 }
 

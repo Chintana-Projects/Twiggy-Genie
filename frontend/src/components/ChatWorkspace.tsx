@@ -47,28 +47,33 @@ function ToolExecutionTrace({ message }: { message: ChatMessage }) {
       {displayTraces.map((trace, index) => {
         const running = trace.status === 'running'
         const successful = trace.status === 'completed'
+        const clarification = trace.status === 'clarification'
 
         const statusLabel = running
           ? 'Running'
-          : successful
-            ? 'Completed'
-            : 'Failed'
+          : clarification
+            ? 'Clarification needed'
+            : successful
+              ? 'Completed'
+              : 'Failed'
 
         return (
           <details
             className={`mcp-trace ${
               running
                 ? 'mcp-trace-running'
-                : successful
-                  ? 'mcp-trace-success'
-                  : 'mcp-trace-error'
+                : clarification
+                  ? 'mcp-trace-clarification'
+                  : successful
+                    ? 'mcp-trace-success'
+                    : 'mcp-trace-error'
             }`}
             key={trace.id}
             open={running}
           >
             <summary>
               <span className="mcp-trace-indicator">
-                {running ? '◌' : successful ? '✓' : '✕'}
+                {running ? '...' : clarification ? '?' : successful ? 'OK' : 'X'}
               </span>
 
               <span className="mcp-trace-title">

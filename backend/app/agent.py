@@ -1,11 +1,15 @@
-
+﻿
 import asyncio
 import re
 import json
+from datetime import datetime, timedelta
+from uuid import uuid4
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 
 from .guardrails import ActionPolicy, ActionState
+from .database import SessionLocal
+from .models import CancellationConfirmation
 from .intent_recognizer import recognize_intent
 from .schemas import AgentAction, AgentIntent
 from .session_store import (
@@ -320,6 +324,89 @@ def _get_pending_substitution_context(
         return None
 
     return context
+
+def _get_pending_cancellation_context(
+    history: list,
+    authenticated_user_id: int,
+    session_id: str,
+) -> dict | None:
+    """Return a valid pending cancellation belonging to this user and session."""
+    context = _latest_history_json(
+        history,
+        "Pending cancellation context:",
+    )
+
+    if not isinstance(context, dict) or context.get("status") != "pending":
+        return None
+
+    if (
+        context.get("user_id") != authenticated_user_id
+        or context.get("session_id") != session_id
+    ):
+        return None
+
+    expires_at = context.get("expires_at")
+    if not isinstance(expires_at, str):
+        return None
+
+    try:
+        expiry = datetime.fromisoformat(expires_at)
+    except ValueError:
+        return None
+
+    if expiry <= datetime.utcnow():
+        return None
+
+    return context
+
+
+_CANCEL_YES_PATTERN = re.compile(
+    r"(?i)^\s*(?:yes|yes please|yeah|yep|confirm|"
+    r"confirm cancellation|cancel it|go ahead|proceed)\s*[.!]?\s*$"
+)
+
+_CANCEL_NO_PATTERN = re.compile(
+    r"(?i)^\s*(?:no|no thanks|don't cancel|do not cancel|"
+    r"keep it|stop|leave it)\s*[.!]?\s*$"
+)
+
+
+def _match_pending_cancellation_order(
+    message: str,
+    candidate_ids: list,
+) -> int | None:
+    """Match only an order ID or ordinal present in the saved candidate list."""
+    valid_ids = [
+        value for value in candidate_ids
+        if isinstance(value, int) and not isinstance(value, bool) and value > 0
+    ]
+
+    if not valid_ids:
+        return None
+
+    text = message.strip().lower()
+    numeric = re.fullmatch(r"#?\s*(\d+)\s*[.!]?", text)
+    if numeric:
+        selected = int(numeric.group(1))
+        return selected if selected in valid_ids else None
+
+    ordinal_map = {
+        "first": 0, "1st": 0, "one": 0,
+        "second": 1, "2nd": 1, "two": 1,
+        "third": 2, "3rd": 2, "three": 2,
+        "fourth": 3, "4th": 3, "four": 3,
+        "fifth": 4, "5th": 4, "five": 4,
+    }
+    match = re.fullmatch(
+        r"(?:the\s+)?(first|1st|one|second|2nd|two|third|3rd|three|"
+        r"fourth|4th|four|fifth|5th|five)(?:\s+one)?\s*[.!]?",
+        text,
+    )
+    if match:
+        index = ordinal_map[match.group(1)]
+        return valid_ids[index] if index < len(valid_ids) else None
+
+    return None
 
 def _get_latest_search_filters(
     history: list,
@@ -1915,6 +2002,64 @@ class AgentOrchestrator:
         )
 
 
+    async def _track_cancellation_order(
+        self,
+        order_id: int,
+        jwt_token: str,
+        authenticated_user_id: int,
+        policy: ActionPolicy,
+        on_tool_event=None,
+    ) -> dict | None:
+        intent = AgentIntent(
+            action=AgentAction.TRACK_ORDER,
+            response="Verifying the selected order.",
+            tool_arguments={"order_id": order_id},
+        )
+        kwargs = {"policy": policy}
+        if on_tool_event is not None:
+            kwargs["on_tool_event"] = on_tool_event
+
+        result = await self.action_executor(
+            intent,
+            jwt_token,
+            authenticated_user_id,
+            **kwargs,
+        )
+        if not isinstance(result, Mapping) or not result.get("success"):
+            return None
+
+        payload = result.get("result")
+        if not isinstance(payload, Mapping):
+            return None
+        if payload.get("order_id") != order_id:
+            return None
+        return dict(payload)
+
+    def _create_cancellation_confirmation(
+        self,
+        authenticated_user_id: int,
+        order_id: int,
+        expected_status: str,
+    ) -> str:
+        confirmation_id = uuid4().hex
+        db = SessionLocal()
+        try:
+            confirmation = CancellationConfirmation(
+                id=confirmation_id,
+                user_id=authenticated_user_id,
+                order_id=order_id,
+                expected_status=expected_status,
+                expires_at=datetime.utcnow() + timedelta(minutes=5),
+                used_at=None,
+            )
+            db.add(confirmation)
+            db.commit()
+            return confirmation_id
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
     async def process_message(
         self,
         authenticated_user_id: int,
@@ -2035,6 +2180,282 @@ class AgentOrchestrator:
                 error="Conversation policy is not valid for this user.",
             )
 
+        pending_cancellation = _get_pending_cancellation_context(
+            history,
+            authenticated_user_id,
+            session_id,
+        )
+
+        if pending_cancellation is not None:
+            candidate_ids = pending_cancellation.get("candidate_order_ids", [])
+            selected_order_id = pending_cancellation.get("selected_order_id")
+
+            if _CANCEL_NO_PATTERN.fullmatch(current_message.strip()):
+                return await self._finish(
+                    session_id=session_id,
+                    authenticated_user_id=authenticated_user_id,
+                    current_message=current_message,
+                    response="Okay. Your order has not been cancelled.",
+                    action=AgentAction.ASK_QUESTION,
+                    waiting_for_clarification=False,
+                    history_context=(
+                        "Pending cancellation context: "
+                        '{"status":"cleared"}'
+                    ),
+                )
+
+            if selected_order_id is None:
+                selected_order_id = _match_pending_cancellation_order(
+                    current_message,
+                    candidate_ids if isinstance(candidate_ids, list) else [],
+                )
+
+                if selected_order_id is None:
+                    return await self._finish(
+                        session_id=session_id,
+                        authenticated_user_id=authenticated_user_id,
+                        current_message=current_message,
+                        response=(
+                            "Please select one of the listed order IDs "
+                            "or reply with its position, such as first or second."
+                        ),
+                        action=AgentAction.ASK_QUESTION,
+                        waiting_for_clarification=True,
+                    )
+
+                order_data = await self._track_cancellation_order(
+                    selected_order_id,
+                    jwt_token,
+                    authenticated_user_id,
+                    policy,
+                    on_tool_event,
+                )
+
+                if (
+                    not isinstance(order_data, Mapping)
+                    or order_data.get("can_cancel") is not True
+                    or not isinstance(order_data.get("status"), str)
+                ):
+                    return await self._finish(
+                        session_id=session_id,
+                        authenticated_user_id=authenticated_user_id,
+                        current_message=current_message,
+                        response=(
+                            "That order is no longer eligible for cancellation. "
+                            "Please start again to view your current cancellable orders."
+                        ),
+                        action=AgentAction.ASK_QUESTION,
+                        waiting_for_clarification=True,
+                        history_context=(
+                            "Pending cancellation context: "
+                            '{"status":"cleared"}'
+                        ),
+                    )
+
+                selected_context = {
+                    "status": "pending",
+                    "user_id": authenticated_user_id,
+                    "session_id": session_id,
+                    "candidate_order_ids": candidate_ids,
+                    "selected_order_id": selected_order_id,
+                    "expected_status": order_data["status"],
+                    "expires_at": (
+                        datetime.utcnow() + timedelta(minutes=10)
+                    ).isoformat(),
+                }
+                restaurant = order_data.get("restaurant_name")
+                total = order_data.get("total_amount")
+                response = (
+                    f"Order #{selected_order_id}"
+                    + (f" from {restaurant}" if isinstance(restaurant, str) else "")
+                    + f" is currently {order_data['status']}."
+                    + (
+                        f" The total is ₹{total}."
+                        if isinstance(total, (int, float))
+                        and not isinstance(total, bool)
+                        else ""
+                    )
+                    + " Do you want me to cancel this order? "
+                    "Please reply yes or no."
+                )
+
+                return await self._finish(
+                    session_id=session_id,
+                    authenticated_user_id=authenticated_user_id,
+                    current_message=current_message,
+                    response=response,
+                    action=AgentAction.ASK_QUESTION,
+                    waiting_for_clarification=True,
+                    history_context=(
+                        "Pending cancellation context: "
+                        + json.dumps(selected_context, ensure_ascii=False)
+                    ),
+                )
+
+            if not _CANCEL_YES_PATTERN.fullmatch(current_message.strip()):
+                return await self._finish(
+                    session_id=session_id,
+                    authenticated_user_id=authenticated_user_id,
+                    current_message=current_message,
+                    response=(
+                        "I haven't cancelled anything. "
+                        "Please reply yes to confirm cancellation, "
+                        "or no to keep the order."
+                    ),
+                    action=AgentAction.ASK_QUESTION,
+                    waiting_for_clarification=True,
+                )
+
+            if (
+                not isinstance(candidate_ids, list)
+                or selected_order_id not in candidate_ids
+                or not isinstance(selected_order_id, int)
+                or isinstance(selected_order_id, bool)
+            ):
+                return await self._finish(
+                    session_id=session_id,
+                    authenticated_user_id=authenticated_user_id,
+                    current_message=current_message,
+                    response="The cancellation selection is invalid. Please start again.",
+                    action=AgentAction.ASK_QUESTION,
+                    waiting_for_clarification=False,
+                    history_context=(
+                        "Pending cancellation context: "
+                        '{"status":"cleared"}'
+                    ),
+                )
+
+            expected_status = pending_cancellation.get("expected_status")
+
+            order_data = await self._track_cancellation_order(
+                selected_order_id,
+                jwt_token,
+                authenticated_user_id,
+                policy,
+                on_tool_event,
+            )
+
+            if (
+                not isinstance(order_data, Mapping)
+                or order_data.get("can_cancel") is not True
+                or order_data.get("status") != expected_status
+                or order_data.get("order_id") != selected_order_id
+            ):
+                return await self._finish(
+                    session_id=session_id,
+                    authenticated_user_id=authenticated_user_id,
+                    current_message=current_message,
+                    response=(
+                        "The order's status has changed or it is no longer "
+                        "eligible for cancellation. Nothing was cancelled. "
+                        "Please start again to check its latest status."
+                    ),
+                    action=AgentAction.ASK_QUESTION,
+                    waiting_for_clarification=False,
+                    history_context=(
+                        "Pending cancellation context: "
+                        '{"status":"cleared"}'
+                    ),
+                )
+
+            confirmation_id = self._create_cancellation_confirmation(
+                authenticated_user_id,
+                selected_order_id,
+                expected_status,
+            )
+
+            cancel_intent = AgentIntent(
+                action=AgentAction.CANCEL_ORDER,
+                response="Processing your confirmed cancellation.",
+                tool_arguments={
+                    "order_id": selected_order_id,
+                    "confirmation_id": confirmation_id,
+                },
+            )
+
+            cancel_kwargs = {"policy": policy}
+            if on_tool_event is not None:
+                cancel_kwargs["on_tool_event"] = on_tool_event
+
+            try:
+                cancel_result = await self.action_executor(
+                    cancel_intent,
+                    jwt_token,
+                    authenticated_user_id,
+                    **cancel_kwargs,
+                )
+            except Exception:
+                cancel_result = {
+                    "success": False,
+                    "error": "Cancellation could not be completed safely.",
+                }
+
+            if (
+                not isinstance(cancel_result, Mapping)
+                or cancel_result.get("success") is not True
+            ):
+                return await self._finish(
+                    session_id=session_id,
+                    authenticated_user_id=authenticated_user_id,
+                    current_message=current_message,
+                    response=(
+                        "I couldn't complete the cancellation. "
+                        "Please check the order status before trying again."
+                    ),
+                    action=AgentAction.ASK_QUESTION,
+                    waiting_for_clarification=False,
+                    success=False,
+                    error="Order cancellation was not completed.",
+                    history_context=(
+                        "Pending cancellation context: "
+                        '{"status":"cleared"}'
+                    ),
+                )
+
+            cancelled_payload = cancel_result.get("result")
+            if not isinstance(cancelled_payload, Mapping):
+                cancelled_payload = {}
+
+            if cancelled_payload.get("cancelled") is not True:
+                return await self._finish(
+                    session_id=session_id,
+                    authenticated_user_id=authenticated_user_id,
+                    current_message=current_message,
+                    response=(
+                        "The cancellation was not confirmed by the order "
+                        "service. Please check the order status."
+                    ),
+                    action=AgentAction.ASK_QUESTION,
+                    waiting_for_clarification=False,
+                    success=False,
+                    error="Cancellation result was not confirmed.",
+                    history_context=(
+                        "Pending cancellation context: "
+                        '{"status":"cleared"}'
+                    ),
+                )
+
+            await self.clear_action_policy(
+                authenticated_user_id,
+                session_id,
+            )
+
+            return await self._finish(
+                session_id=session_id,
+                authenticated_user_id=authenticated_user_id,
+                current_message=current_message,
+                response=(
+                    f"Order #{selected_order_id} has been cancelled successfully."
+                ),
+                action=AgentAction.CANCEL_ORDER,
+                tool_result=dict(cancelled_payload),
+                tool_name=cancel_result.get("tool_name"),
+                waiting_for_clarification=False,
+                history_context=(
+                    "Pending cancellation context: "
+                    '{"status":"cleared"}'
+                ),
+            )
         # ORDER CONFIRMATION
         pending_confirmation_id = policy._preview_confirmation_id
 
@@ -2401,18 +2822,59 @@ class AgentOrchestrator:
             intent.action == AgentAction.ASK_QUESTION
             or intent.clarification_required
         )
+        effective_action = intent.action
+        cancellation_history_context = None
 
         if isinstance(executor_result, Mapping):
             success = bool(executor_result.get("success"))
             tool_name = executor_result.get("tool_name")
             tool_result = executor_result.get("result")
             error = executor_result.get("error")
+            executor_action = executor_result.get("action")
 
-            response = (
-                intent.response
-                if success
-                else error or "The requested action could not be completed."
-            )
+            if (
+                intent.action == AgentAction.CANCEL_ORDER
+                and executor_action == AgentAction.ASK_QUESTION.value
+                and isinstance(tool_result, Mapping)
+                and tool_result.get("clarification_required") is True
+            ):
+                effective_action = AgentAction.ASK_QUESTION
+                waiting_for_clarification = True
+                response = (
+                    tool_result.get("response")
+                    or tool_result.get("clarification_question")
+                    or "Which order would you like to cancel?"
+                )
+                candidate_ids = tool_result.get("order_ids", [])
+                if (
+                    isinstance(candidate_ids, list)
+                    and candidate_ids
+                    and all(
+                        isinstance(order_id, int)
+                        and not isinstance(order_id, bool)
+                        and order_id > 0
+                        for order_id in candidate_ids
+                    )
+                ):
+                    cancellation_history_context = (
+                        "Pending cancellation context: "
+                        + json.dumps({
+                            "status": "pending",
+                            "user_id": authenticated_user_id,
+                            "session_id": session_id,
+                            "candidate_order_ids": candidate_ids,
+                            "selected_order_id": None,
+                            "expires_at": (
+                                datetime.utcnow() + timedelta(minutes=10)
+                            ).isoformat(),
+                        }, ensure_ascii=False, separators=(",", ":"))
+                    )
+            else:
+                response = (
+                    intent.response
+                    if success
+                    else error or "The requested action could not be completed."
+                )
 
         else:
             success = False
@@ -2459,7 +2921,7 @@ class AgentOrchestrator:
                     policy,
                 )
 
-        elif intent.action == AgentAction.CANCEL_ORDER and success:
+        elif effective_action == AgentAction.CANCEL_ORDER and success:
             await self.clear_action_policy(
                 authenticated_user_id,
                 session_id,
@@ -2485,13 +2947,14 @@ class AgentOrchestrator:
             authenticated_user_id=authenticated_user_id,
             current_message=current_message,
             response=response,
-            action=intent.action,
+            action=effective_action,
             tool_result=tool_result if success else None,
             tool_name=tool_name,
             waiting_for_clarification=waiting_for_clarification,
             waiting_for_confirmation=waiting_for_confirmation,
             success=success,
             error=error if not success else None,
+            history_context=cancellation_history_context,
             search_filters=(
                 {
                     key: intent_arguments.get(key)
@@ -2650,3 +3113,17 @@ class AgentOrchestrator:
 
         except SessionStoreError:
             return
+
+
+
+
+
+
+
+
+
+
+
+
+
+

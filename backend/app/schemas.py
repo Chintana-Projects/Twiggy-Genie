@@ -1,4 +1,4 @@
-from enum import Enum
+﻿from enum import Enum
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -87,6 +87,7 @@ class TrackOrderArguments(StrictModel):
 
 class CancelOrderArguments(StrictModel):
     order_id: Annotated[int | None, Field(ge=1)] = None
+    confirmation_id: Annotated[str | None, Field(min_length=1, max_length=200)] = None
 
 
 ToolArguments = (
@@ -204,3 +205,4 @@ class AgentIntent(StrictModel):
             )
 
         return self
+
