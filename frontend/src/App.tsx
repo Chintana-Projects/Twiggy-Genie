@@ -1096,6 +1096,7 @@ function App() {
 
             {activeView === 'menu' && (
   <MenuPage
+    city={user?.city ?? "Bengaluru"}
     onSelectDish={(query) => {
       setActiveView('assistant')
       void submitMessage(query)

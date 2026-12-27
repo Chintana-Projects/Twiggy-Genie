@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { getWeatherSuggestions } from '../services/weatherSuggestionService'
+import { ApiError } from '../services/apiClient'
 import type { WeatherSuggestionsResponse } from '../types/weatherSuggestions'
 import './weather-suggestions.css'
-
 type WeatherSuggestionsProps = {
   getAccessToken: () => string | null
 }
@@ -29,9 +29,15 @@ export function WeatherSuggestions({ getAccessToken }: WeatherSuggestionsProps) 
       try {
         const response = await getWeatherSuggestions(token)
         if (active) setData(response)
-      } catch {
+      } catch (requestError) {
         if (active) {
-          setError('Weather recommendations are temporarily unavailable. Please try again.')
+          setError(
+            requestError instanceof ApiError
+  ? `${requestError.message} (HTTP ${requestError.status || 'network error'})`
+  : requestError instanceof Error
+    ? requestError.message
+    : 'Unable to load weather recommendations.',
+          )
         }
       } finally {
         if (active) setLoading(false)

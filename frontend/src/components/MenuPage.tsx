@@ -1,6 +1,8 @@
-﻿import './MenuPage.css'
+﻿
+import './MenuPage.css'
 
 type Props = {
+  city: string
   onSelectDish: (query: string) => void
 }
 
@@ -9,63 +11,65 @@ const foodCategories = [
     name: 'Biryani',
     description: 'Rich, aromatic and flavourful',
     image: 'https://images.unsplash.com/photo-1631515243349-e0cb75fb8d3a?auto=format&fit=crop&w=900&q=85',
-    query: 'Biryani',
+    query: 'biryani dishes',
     tag: 'POPULAR',
   },
   {
     name: 'Pizza',
     description: 'Cheesy slices and crispy crusts',
     image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=700',
-    query: 'Pizza',
+    query: 'pizza dishes',
   },
   {
     name: 'Burgers',
     description: 'Juicy burgers and loaded bites',
     image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=700',
-    query: 'Burgers',
+    query: 'burger dishes',
   },
   {
     name: 'South Indian',
     description: 'Dosas, idlis and more',
     image: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=700',
-    query: 'South Indian food',
+    query: 'dosa idli uttapam medu vada sambar rasam pongal',
   },
   {
     name: 'Chinese',
     description: 'Noodles, rice and stir-fries',
     image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=700',
-    query: 'Chinese food',
+    query: 'noodles fried rice manchurian momos chilli paneer spring roll',
   },
   {
     name: 'Desserts',
     description: 'Sweet treats for every mood',
     image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=900&q=85',
-    query: 'Desserts',
+    query: 'desserts cake ice cream gulab jamun brownie pastry halwa kulfi rasgulla',
   },
   {
     name: 'Healthy Bowls',
     description: 'Fresh, nourishing and delicious',
     image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=700',
-    query: 'Healthy food bowls',
+    query: 'healthy bowls quinoa salad millet khichdi',
   },
   {
     name: 'Pasta',
     description: 'Comfort food with Italian flavours',
     image: 'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=700',
-    query: 'Pasta',
+    query: 'pasta dishes',
   },
   {
     name: 'Rolls & Wraps',
     description: 'Quick, tasty handheld meals',
     image: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=700',
-    query: 'Rolls and wraps',
+    query: 'rolls and wraps kathi rolls paneer kathi roll aloo kathi roll',
   },
 ]
 
-export function MenuPage({ onSelectDish }: Props) {
+export function MenuPage({ onSelectDish, city }: Props) {
+  const normalizedCity =
+    city.toLowerCase() === 'bangalore' ? 'Bengaluru' : city
+
   return (
     <main className="dish-discovery-page">
-
       <header className="dish-discovery-header">
         <span className="menu-eyebrow">
           TWIGGY GENIE / FOOD DISCOVERY
@@ -103,7 +107,7 @@ export function MenuPage({ onSelectDish }: Props) {
               key={category.name}
               onClick={() =>
                 onSelectDish(
-                  `Find restaurants in Bengaluru that serve ${category.query}. Show me the available options.`,
+                  `Find restaurants in ${normalizedCity} that serve ${category.query}. Show me the available options.`,
                 )
               }
               aria-label={`Find restaurants serving ${category.name}`}
@@ -121,9 +125,7 @@ export function MenuPage({ onSelectDish }: Props) {
                   </span>
                 )}
 
-                <span className="dish-category-arrow">
-                  ↗
-                </span>
+                <span className="dish-category-arrow">↗</span>
               </div>
 
               <div className="dish-category-info">
@@ -143,7 +145,6 @@ export function MenuPage({ onSelectDish }: Props) {
           in the mood for.
         </p>
       </section>
-
     </main>
   )
 }

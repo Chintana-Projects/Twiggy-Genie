@@ -334,7 +334,11 @@ def search_restaurants(
     if is_dish_safe(dish, current_user)
     and (
         dish_name is None
-        or _normalise(dish_name) in _normalise(dish.name)
+        or any(
+            _normalise(term) in _normalise(dish.name)
+            for term in dish_name.split("|")
+            if term.strip()
+        )
     )
     and (
         max_dish_price is None
