@@ -9,3 +9,4 @@ google-genai
 mcp
 jsonschema
 httpx
+psycopg[binary]
