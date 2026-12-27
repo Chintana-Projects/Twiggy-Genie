@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, joinedload
 import httpx
-
+import logging
 from .auth import get_current_user
 from .commerce import is_dish_safe, _normalise
 from .database import get_db
@@ -11,7 +11,7 @@ from .models import Restaurant, User
 router = APIRouter(prefix="/api/suggestions", tags=["Weather Suggestions"])
 
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
-
+logger = logging.getLogger(__name__)
 
 def classify_weather(code: int, temperature: float, precipitation: float) -> dict:
     if code in {95, 96, 99}:
@@ -132,7 +132,8 @@ async def get_weather_suggestions(
             response.raise_for_status()
             weather_data = response.json()
 
-    except (httpx.HTTPError, ValueError):
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.exception("Weather provider request failed: %s", exc)
         raise HTTPException(
             status_code=503,
             detail="Live weather information is temporarily unavailable. Please try again later.",
