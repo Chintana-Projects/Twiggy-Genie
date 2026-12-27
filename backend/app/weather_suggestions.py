@@ -6,12 +6,16 @@ from .auth import get_current_user
 from .commerce import is_dish_safe, _normalise
 from .database import get_db
 from .models import Restaurant, User
+import time
 
 
 router = APIRouter(prefix="/api/suggestions", tags=["Weather Suggestions"])
 
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
 logger = logging.getLogger(__name__)
+
+WEATHER_CACHE_TTL = 600
+WEATHER_CACHE = {}
 
 def classify_weather(code: int, temperature: float, precipitation: float) -> dict:
     if code in {95, 96, 99}:
@@ -115,30 +119,45 @@ async def get_weather_suggestions(
 
     weather_lat, weather_lng = coordinates
 
-    try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await client.get(
-                WEATHER_URL,
-                params={
-                    "latitude": weather_lat,
-                    "longitude": weather_lng,
-                    "current": (
-                        "temperature_2m,relative_humidity_2m,"
-                        "apparent_temperature,precipitation,weather_code"
-                    ),
-                    "timezone": "auto",
-                },
-            )
-            response.raise_for_status()
-            weather_data = response.json()
+    cache_key = (round(weather_lat, 3), round(weather_lng, 3))
+    cached = WEATHER_CACHE.get(cache_key)
 
-    except (httpx.HTTPError, ValueError) as exc:
-        logger.exception("Weather provider request failed: %s", exc)
-        raise HTTPException(
-            status_code=503,
-            detail="Live weather information is temporarily unavailable. Please try again later.",
-        )
+    if cached and time.time() - cached["timestamp"] < WEATHER_CACHE_TTL:
+        weather_data = cached["data"]
+    else:
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                response = await client.get(
+                    WEATHER_URL,
+                    params={
+                        "latitude": weather_lat,
+                        "longitude": weather_lng,
+                        "current": (
+                            "temperature_2m,relative_humidity_2m,"
+                            "apparent_temperature,precipitation,weather_code"
+                        ),
+                        "timezone": "auto",
+                    },
+                )
+                response.raise_for_status()
+                weather_data = response.json()
 
+            WEATHER_CACHE[cache_key] = {
+                "timestamp": time.time(),
+                "data": weather_data,
+            }
+
+        except (httpx.HTTPError, ValueError) as exc:
+            logger.exception("Weather provider request failed: %s", exc)
+
+            if cached:
+                logger.warning("Using stale cached weather after provider failure.")
+                weather_data = cached["data"]
+            else:
+                raise HTTPException(
+                    status_code=503,
+                    detail="Live weather information is temporarily unavailable. Please try again later.",
+                )
     current = weather_data.get("current", {})
 
     try:
