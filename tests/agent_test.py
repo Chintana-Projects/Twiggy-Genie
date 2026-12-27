@@ -18,7 +18,7 @@ async def main():
         "tool_arguments": {"only_open": True},
     })
 
-    async def search_recognizer(message, recent_history=None, profile_context=None):
+    async def search_recognizer(message, recent_history=None, profile_context=None, usage_callback=None):
         return search_intent
 
     calls = []
@@ -52,7 +52,7 @@ async def main():
         "tool_arguments": {"restaurant_id": "R001"},
     })
 
-    async def menu_recognizer(message, recent_history=None, profile_context=None):
+    async def menu_recognizer(message, recent_history=None, profile_context=None, usage_callback=None):
         return menu_intent
 
     async def menu_executor(intent, jwt, user_id, policy=None,
@@ -81,7 +81,7 @@ async def main():
         "tool_arguments": {"dish_id": "D0001", "quantity": 2},
     })
 
-    async def add_recognizer(message, recent_history=None, profile_context=None):
+    async def add_recognizer(message, recent_history=None, profile_context=None, usage_callback=None):
         return add_intent
 
     async def add_executor(intent, jwt, user_id, policy=None,
@@ -112,7 +112,7 @@ async def main():
         "clarification_question": "Which cuisine do you prefer?",
     })
 
-    async def clarification_recognizer(message, recent_history=None, profile_context=None):
+    async def clarification_recognizer(message, recent_history=None, profile_context=None, usage_callback=None):
         return clarification_intent
 
     async def forbidden_executor(*args, **kwargs):
@@ -134,7 +134,7 @@ async def main():
         "tool_arguments": {},
     })
 
-    async def preview_recognizer(message, recent_history=None, profile_context=None):
+    async def preview_recognizer(message, recent_history=None, profile_context=None, usage_callback=None):
         return preview_intent
 
     async def preview_executor(intent, jwt, user_id, policy=None,
@@ -164,7 +164,7 @@ async def main():
         "tool_arguments": {"confirmation_id": "backend-preview-1", "confirm_high_value": False},
     })
 
-    async def yes_recognizer(message, recent_history=None, profile_context=None):
+    async def yes_recognizer(message, recent_history=None, profile_context=None, usage_callback=None):
         return place_intent
 
     async def confirmed_executor(intent, jwt, user_id, policy=None,
@@ -250,7 +250,7 @@ async def main():
         "tool_arguments": {"confirmation_id": "backend-preview-high", "confirm_high_value": True},
     })
 
-    async def high_recognizer(message, recent_history=None, profile_context=None):
+    async def high_recognizer(message, recent_history=None, profile_context=None, usage_callback=None):
         return high_intent
 
     agent.intent_recognizer = high_recognizer
@@ -294,7 +294,7 @@ async def main():
     )
     print("GEMINI_FAILURE_SAFE", not gemini_error["success"])
 
-    async def mcp_failure_recognizer(message, recent_history=None, profile_context=None):
+    async def mcp_failure_recognizer(message, recent_history=None, profile_context=None, usage_callback=None):
         return search_intent
 
     async def mcp_failure_executor(intent, jwt, user_id, policy=None,

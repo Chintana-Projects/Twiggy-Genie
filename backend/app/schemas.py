@@ -28,6 +28,7 @@ class EmptyArguments(StrictModel):
 
 class SearchRestaurantsArguments(StrictModel):
     cuisine: Annotated[str | None, Field(max_length=100)] = None
+    dish_name: Annotated[str | None, Field(max_length=100)] = None
     min_rating: Annotated[float | None, Field(ge=0, le=5)] = None
     max_price_band: Annotated[int | None, Field(ge=1, le=4)] = None
     max_dish_price: Annotated[int | None, Field(ge=0, le=100000)] = None
@@ -41,6 +42,7 @@ class GetMenuArguments(StrictModel):
     min_price: Annotated[int | None, Field(ge=0, le=100000)] = None
     max_price: Annotated[int | None, Field(ge=0, le=100000)] = None
     min_spice_level: Annotated[int | None, Field(ge=0, le=5)] = None
+    dish_name: Annotated[str | None, Field(max_length=100)] = None
 
     @model_validator(mode="after")
     def validate_price_range(self):
@@ -84,7 +86,7 @@ class TrackOrderArguments(StrictModel):
 
 
 class CancelOrderArguments(StrictModel):
-    order_id: Annotated[int, Field(ge=1)]
+    order_id: Annotated[int | None, Field(ge=1)] = None
 
 
 ToolArguments = (

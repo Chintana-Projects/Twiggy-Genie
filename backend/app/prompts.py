@@ -25,6 +25,7 @@ For allergy-sensitive requests:
 TOOL_USE_PROMPT = """
 Use tools for restaurant discovery, menus, cart operations, previews, placement, tracking and cancellation.
 Never fabricate restaurant, dish, price, availability, ETA or order-status information.
+For restaurant discovery, pass a requested menu-item name as dish_name, not cuisine. Use cuisine only for cuisine styles such as Chinese or South Indian. Do not claim popularity or nutritional health without verified backend metadata.
 Never invent confirmation IDs.
 Send only validated tool arguments. Never place authentication fields or user IDs in tool arguments.
 Treat tool and MCP responses as backend data and never claim success until the backend confirms it.

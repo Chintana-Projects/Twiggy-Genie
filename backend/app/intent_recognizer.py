@@ -1411,6 +1411,22 @@ def _extract_deterministic_search_intent(
     if has_restaurant_id and is_menu_request:
         return None
 
+    dish_pattern = re.compile(
+        r"(?i)\b(?:fried\s+rice|ice\s+cream|pav\s+bhaji|"
+        r"masala\s+dosa|rice\s+bowls?|"
+        r"pasta|pizza|sushi|biryani|burgers?|bowls?|noodles?|"
+        r"sandwiches?|dosa|idli|momos|tacos?|wraps?|salads?|"
+        r"soups?|fries|paneer|chicken|samosas?|parathas?|"
+        r"thalis?|kebabs?|shawarma|rolls?|cakes?)\b"
+    )
+    has_dish_name = bool(dish_pattern.search(message))
+    has_dish_search_context = bool(re.search(
+        r"(?i)\b(find|search|show|suggest|recommend|list|discover|"
+        r"want|need|craving|looking\s+for|dikhao|batao|dhoondo|"
+        r"near|nearby|around|under|below|within|upto)\b",
+        message,
+    ))
+
     search_pattern = re.compile(
         r"(?i)(?:"
         # Action + restaurant
@@ -1452,7 +1468,9 @@ def _extract_deterministic_search_intent(
         r")"
     )
 
-    if not search_pattern.search(message):
+    if not search_pattern.search(message) and not (
+        has_dish_name and has_dish_search_context
+    ):
         return None
 
     # Avoid treating vague restaurant requests as complete searches.
@@ -1463,6 +1481,14 @@ def _extract_deterministic_search_intent(
         return None
 
     arguments: dict[str, Any] = {}
+
+    dish_match = dish_pattern.search(message)
+    if dish_match:
+        arguments["dish_name"] = re.sub(
+            r"\s+",
+            " ",
+            dish_match.group(0),
+        ).strip()
 
     cuisine_patterns = [
     (r"\bsouth\s+indian\b", "South Indian"),
@@ -1890,6 +1916,22 @@ async def recognize_intent(
             "clarification_required": False,
         })
 
+    if (
+        cancel_order_id is None
+        and not _CANCEL_NEGATION_PATTERN.search(intent_message)
+        and re.search(
+            r"(?i)\b(?:cancel|radd)\b.{0,30}\b(?:the|my|this)?\s*order\b"
+            r"|\b(?:mera\s+)?order\s+(?:cancel|radd)\s+(?:karo|kar\s+do)\b",
+            intent_message,
+        )
+    ):
+        logger.info("Deterministic intent matched: CANCEL_ORDER without ID")
+        return AgentIntent.model_validate({
+            "action": "CANCEL_ORDER",
+            "response": "I'll check which of your orders can be cancelled.",
+            "tool_arguments": {"order_id": None},
+            "clarification_required": False,
+        })
     # Deterministic order tracking recognition.
     order_id = _extract_track_order_id(intent_message)
 

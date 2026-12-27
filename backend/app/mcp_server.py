@@ -25,6 +25,7 @@ from .commerce import (
     place_order as commerce_place_order,
     track_order as commerce_track_order,
     cancel_order as commerce_cancel_order,
+    CANCELLABLE_STATUSES,
 )
 from .database import SessionLocal
 from .models import Confirmation, CartItem, Dish, Order, Restaurant, User
@@ -73,6 +74,7 @@ mcp = MCPServer(
 )
 async def search_restaurants(
     cuisine: str | None = None,
+    dish_name: Annotated[str | None, Field(max_length=100)] = None,
     min_rating: Annotated[float | None, Field(ge=0, le=5)] = None,
     max_price_band: Annotated[int | None, Field(ge=1, le=4)] = None,
     max_dish_price: Annotated[int | None, Field(ge=0, le=100000)] = None,
@@ -114,6 +116,7 @@ async def search_restaurants(
 
         return commerce_search_restaurants(
             cuisine=cuisine,
+            dish_name=dish_name,
             min_rating=min_rating if min_rating is not None else 0,
             max_price_band=max_price_band,
             max_eta_minutes=max_eta_minutes,
@@ -136,6 +139,7 @@ async def get_menu(
     min_price: Annotated[int | None, Field(ge=0)] = None,
     max_price: Annotated[int | None, Field(ge=0)] = None,
     min_spice_level: Annotated[int | None, Field(ge=0, le=5)] = None,
+    dish_name: Annotated[str | None, Field(max_length=100)] = None,
     ctx: Context | None = None,
 ) -> dict:
     if min_price is not None and min_price < 0:
@@ -172,6 +176,7 @@ async def get_menu(
             min_price=min_price,
             max_price=max_price,
             min_spice_level=min_spice_level,
+            dish_name=dish_name,
             db=db,
             current_user=user,
         )
@@ -710,7 +715,7 @@ async def track_order(
     description="Cancel an owned order only when the existing backend permits cancellation.",
 )
 async def cancel_order(
-    order_id: int,
+    order_id: int | None = None,
     ctx: Context | None = None,
 ) -> dict:
     headers = ctx.headers if ctx is not None else None
@@ -734,6 +739,38 @@ async def cancel_order(
         user = db.query(User).filter(User.id == user_id).first()
         if user is None:
             raise ToolError("Invalid or expired access token")
+
+        if order_id is None:
+            eligible_orders = (
+                db.query(Order)
+                .filter(
+                    Order.user_id == user.id,
+                    Order.status.in_(CANCELLABLE_STATUSES),
+                )
+                .order_by(Order.created_at.desc(), Order.id.desc())
+                .all()
+            )
+
+            if not eligible_orders:
+                raise ToolError("You don't have any orders that can currently be cancelled.")
+
+            if len(eligible_orders) > 1:
+                order_ids = [order.id for order in eligible_orders]
+                order_labels = ", ".join(
+                    f"#{order_id}" for order_id in order_ids
+                )
+                return {
+                    "success": True,
+                    "needs_clarification": True,
+                    "clarification_type": "multiple_cancellable_orders",
+                    "order_ids": order_ids,
+                    "message": (
+                        f"You have multiple cancellable orders: {order_labels}. "
+                        "Which order would you like to cancel?"
+                    ),
+                }
+
+            order_id = eligible_orders[0].id
 
         order = db.query(Order).filter(
             Order.id == order_id,
@@ -765,7 +802,6 @@ async def cancel_order(
         }
     finally:
         db.close()
-
 
 if __name__ == "__main__":
     mcp.run(

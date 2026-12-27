@@ -291,6 +291,7 @@ def _order_response(order: Order):
 @router.get("/restaurants")
 def search_restaurants(
     cuisine: str | None = None,
+    dish_name: str | None = Query(default=None, max_length=100),
     min_rating: float = Query(default=0, ge=0, le=5),
     max_price_band: int | None = Query(default=None, ge=1, le=4),
     max_dish_price: int | None = None,
@@ -309,6 +310,8 @@ def search_restaurants(
         query = query.filter(
             func.lower(Restaurant.cuisine).contains(_normalise(cuisine))
         )
+
+    dish_name = dish_name.strip() if dish_name else None
 
     if max_price_band is not None:
         query = query.filter(Restaurant.price_band <= max_price_band)
@@ -329,6 +332,10 @@ def search_restaurants(
         safe_dishes = [
     dish for dish in dishes
     if is_dish_safe(dish, current_user)
+    and (
+        dish_name is None
+        or _normalise(dish_name) in _normalise(dish.name)
+    )
     and (
         max_dish_price is None
         or dish.price <= max_dish_price
@@ -406,6 +413,7 @@ def get_menu(
     min_price: int | None = Query(default=None, ge=0),
     max_price: int | None = Query(default=None, ge=0),
     min_spice_level: int | None = Query(default=None, ge=0, le=5),
+    dish_name: str | None = Query(default=None, max_length=100),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -439,6 +447,12 @@ def get_menu(
     safe_dishes = [
         dish for dish in dishes if is_dish_safe(dish, current_user)
     ]
+    if dish_name and dish_name.strip():
+        dish_name_normalised = _normalise(dish_name.strip())
+        safe_dishes = [
+            dish for dish in safe_dishes
+            if dish_name_normalised in _normalise(dish.name)
+        ]
     destination = get_destination(current_user, db)
 
     menu = []

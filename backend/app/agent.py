@@ -33,7 +33,9 @@ _POSITIVE_CONFIRMATION_PATTERN = re.compile(
     r"place(?:\s+(?:the|my))?\s+order|"
     r"place it|"
     r"confirm(?:\s+(?:my|the|this))?(?:\s+order)?|"
-    r"proceed"
+    r"proceed|"
+    r"confirm\s+the\s+(?:additional|extra|high|2000|2,000)"
+    r"(?:\s+[\w,]+)*\s+charge"
     r"))?"
     r"|yeah|yep|sure|"
     r"i\s+confirm(?:\s+(?:my|the|this))?(?:\s+order)?|"
@@ -42,7 +44,9 @@ _POSITIVE_CONFIRMATION_PATTERN = re.compile(
     r"place it|"
     r"go ahead(?:\s+and\s+place(?:\s+(?:the|my))?\s+order)?|"
     r"proceed(?:\s+with\s+the\s+order)?|"
-    r"confirm(?:\s+the)?(?:\s+additional)?(?:\s+[\w₹,]+)*\s+charge"
+    r"(?:confirm|approve|proceed|place)\s+the\s+"
+    r"(?:additional|extra|high|2000|2,000)"
+    r"(?:\s+[\w,]+)*\s+charge"
     r")\s*[.!]?\s*$"
 )
 
@@ -361,6 +365,7 @@ def _get_latest_search_filters(
         return {
             "max_dish_price": context.get("max_dish_price"),
             "min_spice_level": context.get("min_spice_level"),
+            "dish_name": context.get("dish_name"),
         }
 
     return None
@@ -1021,6 +1026,8 @@ class AgentOrchestrator:
                         arguments["min_spice_level"] = search_filters[
                             "min_spice_level"
                         ]
+                    if search_filters.get("dish_name") is not None:
+                        arguments["dish_name"] = search_filters["dish_name"]
 
         try:
             intent = AgentIntent(
@@ -2148,6 +2155,8 @@ class AgentOrchestrator:
                         menu_arguments["min_spice_level"] = search_filters[
                             "min_spice_level"
                         ]
+                    if search_filters.get("dish_name") is not None:
+                        menu_arguments["dish_name"] = search_filters["dish_name"]
 
                     intent = intent.model_copy(
                         update={"tool_arguments": menu_arguments}
@@ -2547,6 +2556,11 @@ class AgentOrchestrator:
     ),
     "min_spice_level": (
         search_filters.get("min_spice_level")
+        if isinstance(search_filters, dict)
+        else None
+    ),
+    "dish_name": (
+        search_filters.get("dish_name")
         if isinstance(search_filters, dict)
         else None
     ),
