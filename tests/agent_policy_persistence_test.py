@@ -61,7 +61,7 @@ async def main():
         "tool_arguments": {},
     })
 
-    async def preview_recognizer(message, recent_history=None, profile_context=None):
+    async def preview_recognizer(message, recent_history=None, profile_context=None, usage_callback=None):
         if "yes" in message.lower():
             return AgentIntent.model_validate({
                 "action": "PLACE_ORDER",
@@ -185,7 +185,7 @@ async def main():
         preview_total=2500,
     )
 
-    async def high_recognizer(message, recent_history=None, profile_context=None):
+    async def high_recognizer(message, recent_history=None, profile_context=None, usage_callback=None):
         return AgentIntent.model_validate({
             "action": "PLACE_ORDER",
             "response": "Placing.",

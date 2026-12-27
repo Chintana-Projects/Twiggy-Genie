@@ -435,15 +435,21 @@ async def execute_validated_action(
                     and tool_result.get("is_error")
                 )
 
+                payload = _extract_payload(tool_result)
+                needs_clarification = (
+                    intent.action == AgentAction.CANCEL_ORDER
+                    and payload.get("needs_clarification") is True
+                )
+
                 await emit_tool_event(
                     "tool_complete",
                     tool_name,
                     success=not is_error,
                     error=(
-                        "The MCP tool reported an error."
-                        if is_error
-                        else None
-                    ),
+    "The MCP tool reported an error."
+    if is_error
+    else None
+),
                 )
 
             except Exception:
@@ -500,10 +506,33 @@ async def execute_validated_action(
                     confirmed_user_id=authenticated_user_id,
                 )
 
+            payload = _extract_payload(tool_result)
+
+            if (
+                intent.action == AgentAction.CANCEL_ORDER
+                and payload.get("needs_clarification") is True
+            ):
+                message = payload.get("message") or (
+                    "Which order would you like to cancel?"
+                )
+                return _structured_result(
+                    True,
+                    AgentAction.ASK_QUESTION,
+                    result={
+                        "clarification_required": True,
+                        "clarification_question": message,
+                        "response": message,
+                        "order_ids": payload.get("order_ids", []),
+                        "orders": payload.get("orders", []),
+                        "clarification_type": payload.get("clarification_type"),
+                    },
+                    tool_name=tool_name,
+                )
+
             return _structured_result(
                 True,
                 intent.action,
-                result=_extract_payload(tool_result),
+                result=payload,
                 tool_name=tool_name,
             )
 

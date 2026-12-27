@@ -118,6 +118,16 @@ class Confirmation(Base):
     used_at = Column(DateTime, nullable=True)
 
 
+class CancellationConfirmation(Base):
+    __tablename__ = "cancellation_confirmations"
+
+    id = Column(String, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    order_id = Column(Integer, ForeignKey("orders.id"), nullable=False, index=True)
+    expected_status = Column(String, nullable=False)
+    expires_at = Column(DateTime, nullable=False)
+    used_at = Column(DateTime, nullable=True)
+
 class AgentSession(Base):
     __tablename__ = "agent_sessions"
     __table_args__ = (
@@ -192,3 +202,4 @@ class AgentPolicy(Base):
     confirmation_owner_user_id = Column(Integer, nullable=True)
     preview_total = Column(Integer, nullable=True)
     updated_at = Column(DateTime, nullable=False)
+

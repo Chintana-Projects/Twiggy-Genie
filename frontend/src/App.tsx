@@ -619,7 +619,11 @@ function App() {
                   trace[runningIndex] = {
                     ...trace[runningIndex],
                     status:
-                      event.success === false ? 'failed' : 'completed',
+                      event.error === 'Please select an order to cancel.'
+                        ? 'clarification'
+                        : event.success === false
+                          ? 'failed'
+                          : 'completed',
                     ...(event.error ? { error: event.error } : {}),
                   }
                 } else {
@@ -627,7 +631,11 @@ function App() {
                     id: crypto.randomUUID(),
                     toolName: event.tool_name,
                     status:
-                      event.success === false ? 'failed' : 'completed',
+                      event.error === 'Please select an order to cancel.'
+                        ? 'clarification'
+                        : event.success === false
+                          ? 'failed'
+                          : 'completed',
                     ...(event.error ? { error: event.error } : {}),
                   })
                 }

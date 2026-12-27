@@ -1,4 +1,6 @@
-from typing import Annotated
+﻿from typing import Annotated
+from datetime import datetime, timedelta
+from uuid import uuid4
 
 from jose import JWTError, jwt
 from fastapi import HTTPException
@@ -25,9 +27,10 @@ from .commerce import (
     place_order as commerce_place_order,
     track_order as commerce_track_order,
     cancel_order as commerce_cancel_order,
+    CANCELLABLE_STATUSES,
 )
 from .database import SessionLocal
-from .models import Confirmation, CartItem, Dish, Order, Restaurant, User
+from .models import Confirmation, CancellationConfirmation, CartItem, Dish, Order, Restaurant, User
 
 
 class TwiggyJWTVerifier(TokenVerifier):
@@ -73,6 +76,7 @@ mcp = MCPServer(
 )
 async def search_restaurants(
     cuisine: str | None = None,
+    dish_name: Annotated[str | None, Field(max_length=100)] = None,
     min_rating: Annotated[float | None, Field(ge=0, le=5)] = None,
     max_price_band: Annotated[int | None, Field(ge=1, le=4)] = None,
     max_dish_price: Annotated[int | None, Field(ge=0, le=100000)] = None,
@@ -114,6 +118,7 @@ async def search_restaurants(
 
         return commerce_search_restaurants(
             cuisine=cuisine,
+            dish_name=dish_name,
             min_rating=min_rating if min_rating is not None else 0,
             max_price_band=max_price_band,
             max_eta_minutes=max_eta_minutes,
@@ -136,6 +141,7 @@ async def get_menu(
     min_price: Annotated[int | None, Field(ge=0)] = None,
     max_price: Annotated[int | None, Field(ge=0)] = None,
     min_spice_level: Annotated[int | None, Field(ge=0, le=5)] = None,
+    dish_name: Annotated[str | None, Field(max_length=100)] = None,
     ctx: Context | None = None,
 ) -> dict:
     if min_price is not None and min_price < 0:
@@ -172,6 +178,7 @@ async def get_menu(
             min_price=min_price,
             max_price=max_price,
             min_spice_level=min_spice_level,
+            dish_name=dish_name,
             db=db,
             current_user=user,
         )
@@ -707,10 +714,11 @@ async def track_order(
 
 @mcp.tool(
     name="cancel_order",
-    description="Cancel an owned order only when the existing backend permits cancellation.",
+    description="List cancellable orders or cancel an owned order using a valid one-time backend confirmation.",
 )
 async def cancel_order(
-    order_id: int,
+    order_id: int | None = None,
+    confirmation_id: str | None = None,
     ctx: Context | None = None,
 ) -> dict:
     headers = ctx.headers if ctx is not None else None
@@ -729,18 +737,135 @@ async def cancel_order(
     except (JWTError, TypeError, ValueError):
         raise ToolError("Invalid or expired access token")
 
+    if confirmation_id is not None and order_id is None:
+        raise ToolError("An order ID is required with a cancellation confirmation.")
+
     db = SessionLocal()
     try:
         user = db.query(User).filter(User.id == user_id).first()
         if user is None:
             raise ToolError("Invalid or expired access token")
 
+        # No confirmation token: this path is read-only.
+        if confirmation_id is None:
+            if order_id is None:
+                eligible_orders = (
+                    db.query(Order)
+                    .filter(
+                        Order.user_id == user.id,
+                        Order.status.in_(CANCELLABLE_STATUSES),
+                    )
+                    .order_by(Order.created_at.desc(), Order.id.desc())
+                    .all()
+                )
+            else:
+                selected = db.query(Order).filter(
+                    Order.id == order_id,
+                    Order.user_id == user.id,
+                ).first()
+
+                if selected is None:
+                    raise ToolError("Order not found")
+                if selected.status not in CANCELLABLE_STATUSES:
+                    raise ToolError(
+                        f"Order #{selected.id} cannot be cancelled at status {selected.status}."
+                    )
+                eligible_orders = [selected]
+
+            if not eligible_orders:
+                raise ToolError(
+                    "You don't have any orders that can currently be cancelled."
+                )
+
+            summaries = [
+                {
+                    "order_id": item.id,
+                    "status": item.status,
+                    "total_amount": item.total_amount,
+                    "created_at": item.created_at.isoformat() if item.created_at else None,
+                }
+                for item in eligible_orders
+            ]
+            order_ids = [item.id for item in eligible_orders]
+
+            if order_id is not None:
+                message = (
+                    f"Order #{order_id} is eligible for cancellation. "
+                    "Please review the order details and explicitly confirm before cancellation."
+                )
+                clarification_type = "confirm_selected_order"
+            else:
+                labels = ", ".join(f"#{item_id}" for item_id in order_ids)
+                message = (
+                    f"Your cancellable orders are: {labels}. "
+                    "Which order would you like to cancel?"
+                )
+                clarification_type = "select_order"
+
+            return {
+                "success": True,
+                "needs_clarification": True,
+                "clarification_type": clarification_type,
+                "order_ids": order_ids,
+                "orders": summaries,
+                "message": message,
+                "cancelled": False,
+            }
+
+        # Confirmation path: validate owner, order, expiry and expected status.
+        now = datetime.utcnow()
+        approval = db.query(CancellationConfirmation).filter(
+            CancellationConfirmation.id == confirmation_id,
+            CancellationConfirmation.user_id == user.id,
+            CancellationConfirmation.order_id == order_id,
+            CancellationConfirmation.used_at.is_(None),
+            CancellationConfirmation.expires_at > now,
+        ).first()
+
+        if approval is None:
+            raise ToolError(
+                "Cancellation confirmation is invalid, expired, or already used. "
+                "No order was cancelled."
+            )
+
         order = db.query(Order).filter(
             Order.id == order_id,
             Order.user_id == user.id,
         ).first()
+
         if order is None:
             raise ToolError("Order not found")
+
+        if (
+            order.status != approval.expected_status
+            or order.status not in CANCELLABLE_STATUSES
+        ):
+            raise ToolError(
+                "The order status has changed since confirmation. "
+                "Please review the order again. No order was cancelled."
+            )
+
+        # Atomic one-time token consumption prevents replay.
+        consumed = db.query(CancellationConfirmation).filter(
+            CancellationConfirmation.id == confirmation_id,
+            CancellationConfirmation.user_id == user.id,
+            CancellationConfirmation.order_id == order_id,
+            CancellationConfirmation.expected_status == order.status,
+            CancellationConfirmation.used_at.is_(None),
+            CancellationConfirmation.expires_at > now,
+        ).update(
+            {CancellationConfirmation.used_at: now},
+            synchronize_session=False,
+        )
+
+        if consumed != 1:
+            db.rollback()
+            raise ToolError(
+                "Cancellation confirmation has already been used or expired. "
+                "No order was cancelled."
+            )
+
+        db.commit()
 
         previous_status = order.status
 
@@ -766,7 +891,6 @@ async def cancel_order(
     finally:
         db.close()
 
-
 if __name__ == "__main__":
     mcp.run(
         transport="streamable-http",
@@ -774,3 +898,7 @@ if __name__ == "__main__":
         port=8001,
         streamable_http_path="/mcp",
     )
+
+
+
+
