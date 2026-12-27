@@ -1,4 +1,4 @@
-﻿
+﻿import os
 from pathlib import Path
 
 from sqlalchemy import create_engine
@@ -6,20 +6,32 @@ from sqlalchemy.orm import sessionmaker
 
 from .models import Base
 
-# Project-root database: twiggy-genie/twiggy.db
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DATABASE_PATH = PROJECT_ROOT / "twiggy.db"
-DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
 
-engine = create_engine(
-    DATABASE_URL,
-    connect_args={"check_same_thread": False}
-)
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+if not DATABASE_URL:
+    DATABASE_PATH = PROJECT_ROOT / "twiggy.db"
+    DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
+
+if DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgresql://",
+        "postgresql+psycopg://",
+        1,
+    )
+
+engine_options = {"pool_pre_ping": True}
+
+if DATABASE_URL.startswith("sqlite"):
+    engine_options["connect_args"] = {"check_same_thread": False}
+
+engine = create_engine(DATABASE_URL, **engine_options)
 
 SessionLocal = sessionmaker(
     autocommit=False,
     autoflush=False,
-    bind=engine
+    bind=engine,
 )
 
 
