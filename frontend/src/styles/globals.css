@@ -12499,3 +12499,108 @@ body {
 .result-card[aria-label="Menu results"] .result-row:hover small {
   color: #F4F2E9 !important;
 }
+
+/* =========================================
+   DISCOVER GENIE POPUP — LAYOUT FIX
+========================================= */
+
+.genie-welcome-backdrop {
+  padding: 16px !important;
+  box-sizing: border-box;
+}
+
+.genie-welcome-modal {
+  width: min(640px, calc(100vw - 32px)) !important;
+  max-width: 640px !important;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto !important;
+  box-sizing: border-box !important;
+  padding: 48px 48px 34px !important;
+  border-radius: 30px !important;
+}
+
+/* Keep the input and CTA in one clean row */
+.genie-modal-form {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 132px !important;
+  align-items: stretch !important;
+  gap: 14px !important;
+  width: 100% !important;
+}
+
+.genie-modal-form input {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 58px !important;
+  box-sizing: border-box !important;
+}
+
+.genie-modal-form > button {
+  width: 132px !important;
+  min-width: 132px !important;
+  min-height: 58px !important;
+  height: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  padding: 10px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  border-radius: 14px !important;
+  font-size: 13px !important;
+}
+
+/* Restore proper pill-shaped suggestion chips */
+.genie-quick-chips {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.genie-quick-chips button {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 42px !important;
+  height: auto !important;
+  aspect-ratio: auto !important;
+  flex: 0 0 auto !important;
+  padding: 10px 17px !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+  line-height: 1.2 !important;
+  font-size: 12px !important;
+}
+
+/* Prevent global button rules from distorting the close button */
+.genie-modal-close {
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+}
+
+@media (max-width: 600px) {
+  .genie-welcome-modal {
+    width: calc(100vw - 28px) !important;
+    padding: 44px 22px 28px !important;
+    max-height: calc(100dvh - 28px);
+  }
+
+  .genie-modal-form {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .genie-modal-form > button {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .genie-quick-chips {
+    gap: 8px !important;
+  }
+}
