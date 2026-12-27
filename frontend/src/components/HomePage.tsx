@@ -258,7 +258,7 @@ export function HomePage({ userName, getAccessToken, onExplore }: HomePageProps)
               onClick={() => setPicksOpen(false)}
               aria-label="Close recommendations"
             >
-              ×
+              Ã—
             </button>
             <MealSuggestions getAccessToken={getAccessToken} />
           </div>
@@ -279,7 +279,7 @@ export function HomePage({ userName, getAccessToken, onExplore }: HomePageProps)
               onClick={() => setWeatherOpen(false)}
               aria-label="Close weather recommendations"
             >
-              ×
+              Ã—
             </button>
             <WeatherSuggestions getAccessToken={getAccessToken} />
           </div>

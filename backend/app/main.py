@@ -246,7 +246,16 @@ async def update_my_profile(
         )
     )
 
-    if location_changed:
+    effective_city = updates.get("city", user.city)
+    effective_address = updates.get("address", user.address or "")
+    location_needs_geocoding = (
+    location_changed
+    or (
+        bool(effective_address)
+        and (user.lat is None or user.lng is None)
+    )
+)
+    if location_needs_geocoding:
         effective_city = updates.get("city", user.city)
         effective_address = updates.get("address", user.address or "")
 

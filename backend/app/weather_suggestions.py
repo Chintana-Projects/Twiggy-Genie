@@ -91,19 +91,37 @@ async def get_weather_suggestions(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    if current_user.lat is None or current_user.lng is None:
+    # Prefer precise saved coordinates; fall back to city coordinates
+    # for weather-only recommendations when an address was not geocoded.
+    city_coordinates = {
+        "bengaluru": (12.9716, 77.5946),
+        "mumbai": (19.0760, 72.8777),
+        "delhi": (28.6139, 77.2090),
+        "new delhi": (28.6139, 77.2090),
+        "hyderabad": (17.3850, 78.4867),
+        "chennai": (13.0827, 80.2707),
+        "pune": (18.5204, 73.8567),
+    }
+    coordinates = (
+        (current_user.lat, current_user.lng)
+        if current_user.lat is not None and current_user.lng is not None
+        else city_coordinates.get(_normalise(current_user.city))
+    )
+    if coordinates is None:
         raise HTTPException(
             status_code=400,
-            detail="Your delivery location is not available. Please update your address in your profile.",
+            detail="Weather recommendations are not available for your city yet.",
         )
+
+    weather_lat, weather_lng = coordinates
 
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             response = await client.get(
                 WEATHER_URL,
                 params={
-                    "latitude": current_user.lat,
-                    "longitude": current_user.lng,
+                    "latitude": weather_lat,
+                    "longitude": weather_lng,
                     "current": (
                         "temperature_2m,relative_humidity_2m,"
                         "apparent_temperature,precipitation,weather_code"

@@ -1482,31 +1482,35 @@ def _extract_deterministic_search_intent(
 
     arguments: dict[str, Any] = {}
 
-    dish_match = dish_pattern.search(message)
-    if dish_match:
-        arguments["dish_name"] = re.sub(
-            r"\s+",
-            " ",
-            dish_match.group(0),
-        ).strip()
+    # Route dish categories through dish-name matching, not restaurant cuisine.
+    category_patterns = [
+        (r"\bhealthy\s+(?:food\s+)?bowls?\b", "dish_name", "bowl"),
+        (r"\brolls?\s*(?:and|&)\s*wraps?\b|\bwraps?\b", "dish_name", "roll|wrap"),
+        (r"\bbiryani\b", "dish_name", "biryani"),
+        (r"\bsouth\s+indian\b", "dish_name", "dosa|idli|uttapam|medu vada|sambar|rasam|pongal"),
+        (r"\bnorth\s+indian\b", "cuisine", "North Indian"),
+        (r"\bchinese\b", "dish_name", "noodles|fried rice|manchurian|momos|chilli paneer|spring roll"),
+        (r"\bstreet\s+food\b", "cuisine", "Street Food"),
+        (r"\bdesserts?\b|\bsweet\s+shops?\b", "dish_name", "cake|ice cream|gulab jamun|brownie|pastry|halwa|kulfi|rasgulla"),
+        (r"\bhealthy\b|\bhealthier\b|\bnutritious\b|\blight\s+meals?\b|\bhealthy\s+meals?\b|\beat\s+healthy\b", "cuisine", "Healthy"),
+    ]
 
-    cuisine_patterns = [
-    (r"\bsouth\s+indian\b", "South Indian"),
-    (r"\bnorth\s+indian\b", "North Indian"),
-    (r"\bchinese\b", "Chinese"),
-    (r"\bstreet\s+food\b", "Street Food"),
-    (r"\bdesserts?\b|\bsweet\s+shops?\b", "Desserts"),
-]
-    healthy_request = bool(re.search(
-        r"(?i)\b(healthy|healthier|nutritious|light\s+meals?|"
-        r"healthy\s+meals?|eat\s+healthy)\b",
-        message,
-    ))
-
-    for pattern, cuisine in cuisine_patterns:
+    matched_category = False
+    for pattern, argument_name, value in category_patterns:
         if re.search(pattern, message, re.IGNORECASE):
-            arguments["cuisine"] = cuisine
+            arguments[argument_name] = value
+            matched_category = True
             break
+
+    # Only extract a dish name when no broad category was requested.
+    if not matched_category:
+        dish_match = dish_pattern.search(message)
+        if dish_match:
+            arguments["dish_name"] = re.sub(
+                r"\s+",
+                " ",
+                dish_match.group(0),
+            ).strip()
 
         # Dish-level budget filter (not restaurant price band).
     budget_match = re.search(
