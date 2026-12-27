@@ -22,26 +22,28 @@ The application simulates restaurant ordering and delivery. It does not process 
 
 1. [Project Overview](#project-overview)
 2. [Features](#features)
-3. [System Architecture](#system-architecture)
-4. [Technology Stack](#technology-stack)
-5. [Challenge Requirements](#challenge-requirements)
-6. [Commerce API](#commerce-api)
-7. [MCP Server and Tools](#mcp-server-and-tools)
-8. [Genie AI Agent](#genie-ai-agent)
-9. [Order Confirmation and Security](#order-confirmation-and-security)
-10. [Guardrails](#guardrails)
-11. [Bonus Features](#bonus-features)
-12. [Dataset](#dataset)
-13. [Getting Started](#getting-started)
-14. [Environment Variables](#environment-variables)
-15. [API Authentication](#api-authentication)
-16. [Connecting an MCP Client](#connecting-an-mcp-client)
-17. [Evaluation and Testing](#evaluation-and-testing)
-18. [Project Structure](#project-structure)
-19. [Deployment](#deployment)
-20. [Security Considerations](#security-considerations)
-21. [Future Improvements](#future-improvements)
-22. [Acknowledgements](#acknowledgements)
+3. [Feature Status](#feature-status)
+4. [System Architecture](#system-architecture)
+5. [Technology Stack](#technology-stack)
+6. [Challenge Requirements](#challenge-requirements)
+7. [Commerce API](#commerce-api)
+8. [MCP Server and Tools](#mcp-server-and-tools)
+9. [Genie AI Agent](#genie-ai-agent)
+10. [Order Confirmation and Security](#order-confirmation-and-security)
+11. [Guardrails](#guardrails)
+12. [Bonus Features](#bonus-features)
+13. [Dataset](#dataset)
+14. [Getting Started](#getting-started)
+15. [Environment Variables](#environment-variables)
+16. [Test Access and API Authentication](#test-access-and-api-authentication)
+17. [Connecting an MCP Client](#connecting-an-mcp-client)
+18. [Evaluation and Testing](#evaluation-and-testing)
+19. [Project Structure](#project-structure)
+20. [Deployment](#deployment)
+21. [Security Considerations](#security-considerations)
+22. [AI Usage Log](#ai-usage-log)
+23. [Future Improvements](#future-improvements)
+24. [Acknowledgements](#acknowledgements)
 
 ---
 
@@ -113,6 +115,32 @@ Genie and external MCP-compatible AI assistants use the same commerce tool inter
 - Additional confirmation for high-value orders.
 - Expiring confirmation IDs.
 - Protection against prompt injection through restaurant and menu content.
+
+---
+
+## Feature Status
+
+The following table summarizes the implemented challenge requirements and additional capabilities.
+
+| Feature | Status |
+|---|---|
+| User authentication and profiles | Complete |
+| Restaurant and dish discovery | Complete |
+| Commerce API | Complete |
+| Eight required MCP tools | Complete |
+| Genie AI agent and natural-language ordering | Complete |
+| Multi-turn conversations | Complete |
+| Backend-enforced guardrails | Complete |
+| Order preview and explicit confirmation | Complete |
+| Evaluation runner | Complete |
+| G1 — Streaming responses and readable tool traces | Complete |
+| G2 — Preference memory | Complete |
+| G3 — Live order tracking in chat | Complete |
+| Voice ordering and spoken responses | Complete |
+| Roman Hinglish support | Complete |
+| Group ordering | Complete |
+| Time-of-day suggestions | Complete |
+| Weather-based suggestions | Complete |
 
 ---
 
@@ -643,7 +671,17 @@ pip install -r requirements.txt
 
 Create a `.env` file using the variables described in the Environment Variables section.
 
-Do not commit secrets or credentials to GitHub.
+For Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+If `.env` already exists, do not overwrite it unless you intend to replace its contents.
+
+Add your own local credentials and configuration values to `.env`.
+
+**Never commit `.env` files, API keys, JWT secrets, or database credentials to GitHub.**
 
 ### 5. Start the Commerce API
 
@@ -681,7 +719,7 @@ Open the local development URL printed by Vite.
 
 ## Environment Variables
 
-Configure the following values in your local `.env` file and hosting environment.
+Configure the required values in your local `.env` file and hosting environment.
 
 | Variable | Purpose |
 |---|---|
@@ -709,7 +747,15 @@ For production, `MCP_URL` must point to the deployed MCP service, not localhost.
 
 ---
 
-## API Authentication
+## Test Access and API Authentication
+
+### Test the application
+
+There are no public demo usernames or passwords documented in this repository.
+
+Evaluators can create their own account through the application's registration flow. The evaluation-token endpoint can also create a fresh user with a supplied profile for API and MCP testing.
+
+Do not publish personal credentials, private account details, or active authentication tokens in this README.
 
 ### Evaluation token endpoint
 
@@ -752,6 +798,8 @@ The returned JWT can be used as the bearer token for authenticated MCP requests.
 
 ### Example token-generation request
 
+Replace `YOUR-API-HOST` with the actual Commerce API host configured for your deployment.
+
 ```bash
 curl -X POST "https://YOUR-API-HOST/api/eval/token" \
   -H "Content-Type: application/json" \
@@ -784,9 +832,9 @@ Twiggy Genie is designed for use with MCP-compatible clients such as:
 | Setting | Value |
 |---|---|
 | Transport | Streamable HTTP |
-| Endpoint | `https://YOUR-MCP-HOST/mcp` |
+| Endpoint | `https://twiggy-genie-mcp-4g1o.onrender.com/mcp` |
 | Authentication | Bearer token |
-| Token source | `/api/eval/token` |
+| Token source | `POST /api/eval/token` on the Commerce API |
 
 ### Connection flow
 
@@ -937,7 +985,7 @@ The deployed application is configured around three services:
 
 The Commerce API and MCP server use the same database and compatible JWT signing configuration. The API's `MCP_URL` points to the deployed MCP endpoint ending in `/mcp`.
 
-## Live Links
+### Live Links
 
 | Component | URL |
 |---|---|
@@ -961,6 +1009,31 @@ Security is enforced at the application and backend levels.
 - Require a valid confirmation ID before placing orders.
 - Never treat an LLM-generated statement as proof of user authorization.
 - Avoid exposing evaluation tokens or private user data in logs and screenshots.
+
+---
+
+## AI Usage Log
+
+### AI used within the application
+
+Twiggy Genie integrates **Google Gemini** to support natural-language interaction.
+
+The model is used for conversational intent understanding and generating responses within the food-ordering experience.
+
+The application does not rely on the model alone to authorize sensitive commerce actions. Authentication, user ownership, dietary and allergen validation, budget checks, and order confirmation are enforced through backend application logic.
+
+### AI-assisted development
+
+AI tools were also used as development assistance during the project for tasks such as:
+
+- Exploring implementation approaches and architecture.
+- Debugging and investigating errors.
+- Reviewing code and identifying potential edge cases.
+- Improving natural-language intent handling.
+- Refining documentation and explanations.
+- Supporting testing and evaluation workflows.
+
+The final implementation, integration, testing, and project decisions were reviewed as part of the development process.
 
 ---
 
