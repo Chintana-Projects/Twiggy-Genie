@@ -1,7 +1,7 @@
 ﻿from typing import Annotated
 from datetime import datetime, timedelta
 from uuid import uuid4
-
+import os
 from jose import JWTError, jwt
 from fastapi import HTTPException
 from mcp.server.auth.provider import AccessToken, TokenVerifier
@@ -62,8 +62,8 @@ mcp = MCPServer(
     name="Twiggy Genie",
     token_verifier=TwiggyJWTVerifier(),
     auth=AuthSettings(
-        issuer_url="http://127.0.0.1:8001",
-        resource_server_url="http://127.0.0.1:8001",
+    issuer_url=os.getenv("RENDER_EXTERNAL_URL", "http://127.0.0.1:8001"),
+    resource_server_url=os.getenv("RENDER_EXTERNAL_URL", "http://127.0.0.1:8001"),
         validate_token_resource=False,
         required_scopes=None,
     ),
@@ -892,13 +892,14 @@ async def cancel_order(
         db.close()
 
 if __name__ == "__main__":
+    import os
+
     mcp.run(
         transport="streamable-http",
         host="0.0.0.0",
-        port=8001,
+        port=int(os.environ.get("PORT", 8001)),
         streamable_http_path="/mcp",
     )
-
 
 
 
