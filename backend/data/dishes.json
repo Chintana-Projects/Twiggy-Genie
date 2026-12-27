@@ -4463,7 +4463,7 @@
   },
   {
     "id": "D0324",
-    "restaurant_id": "R013",
+    "restaurant_id": "R025",
     "name": "Veg Dum Biryani",
     "veg_type": "veg",
     "jain_friendly": false,
@@ -8346,7 +8346,7 @@
   },
   {
     "id": "D0607",
-    "restaurant_id": "R025",
+    "restaurant_id": "R013",
     "name": "Chole Bhature",
     "veg_type": "veg",
     "jain_friendly": false,
@@ -12376,15 +12376,15 @@
   {
     "id": "D0903",
     "restaurant_id": "R037",
-    "name": "Chicken Kathi Roll",
-    "veg_type": "nonveg",
+    "name": "Paneer Kathi Roll",
+    "veg_type": "veg",
     "jain_friendly": false,
-    "spice_level": 2,
+    "spice_level": 3,
     "allergens": [
       "gluten",
-      "egg"
+      "dairy"
     ],
-    "price": 204,
+    "price": 179,
     "prep_minutes": 15,
     "rating": 4.3
   },
@@ -20618,15 +20618,14 @@
   {
     "id": "D1501",
     "restaurant_id": "R061",
-    "name": "Chicken Kathi Roll",
-    "veg_type": "nonveg",
+    "name": "Aloo Kathi Roll",
+    "veg_type": "veg",
     "jain_friendly": false,
-    "spice_level": 4,
+    "spice_level": 2,
     "allergens": [
-      "gluten",
-      "egg"
+      "gluten"
     ],
-    "price": 143,
+    "price": 129,
     "prep_minutes": 18,
     "rating": 4.5
   },

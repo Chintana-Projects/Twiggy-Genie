@@ -42,7 +42,7 @@ const foodCategories = [
     name: 'Desserts',
     description: 'Sweet treats for every mood',
     image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=900&q=85',
-    query: 'cake ice cream gulab jamun brownie pastry halwa kulfi rasgulla',
+    query: 'desserts cake ice cream gulab jamun brownie pastry halwa kulfi rasgulla',
   },
   {
     name: 'Healthy Bowls',
@@ -60,7 +60,7 @@ const foodCategories = [
     name: 'Rolls & Wraps',
     description: 'Quick, tasty handheld meals',
     image: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=700',
-    query: 'rolls wraps kathi rolls',
+    query: 'rolls and wraps kathi rolls paneer kathi roll aloo kathi roll',
   },
 ]
 
